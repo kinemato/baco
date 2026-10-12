@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+
+[[ "${BASH_SOURCE[0]}" != "$0" && "${PICKER_ENTRY_LOADED+x}" ]] && return 0
+PICKER_ENTRY_LOADED=x
+: "${PICKER_ROOT:="$( cd "$( "${BASH_SOURCE[0]%/*}" )" >/dev/null 2>&1 && pwd )"}"
+
+source "${PICKER_ROOT}/main.sh"
+#@META
+
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+    main "$@"
+fi
