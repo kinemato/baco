@@ -6,6 +6,7 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 SRC_DIR="$SCRIPT_DIR/src"
 
 TARGET="$(mktemp)"
+trap 'rm -f "$TARGET"' EXIT
 
 printf '#!/usr/bin/env bash\n' > "$TARGET"
 
