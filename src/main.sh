@@ -1,5 +1,3 @@
-#!/usr/bin/env bash
-
 #. debug.sh
 #. init.sh
 

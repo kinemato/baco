@@ -5,18 +5,28 @@ set -e
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 SRC_DIR="$SCRIPT_DIR/src"
 
-if [[ $1 == '--debug' ]]; then
-    TARGET="$SCRIPT_DIR/debug/picker"
-    DEBUG_DEPENDENCIES_FILTER='^$'
-    FILE_CONTENT_FILTER='^ *(# +|#!|#\.)'
-else
+if [[ $1 == '--release' || $1 == '--test' ]]; then
     TARGET="$SCRIPT_DIR/release/picker"
-    DEBUG_DEPENDENCIES_FILTER='^ *#\. +debug.sh'
-    FILE_CONTENT_FILTER='^ *(# +|#!|#\.|debug_)'
+    DEPENDENCIES_FILTER='^ *#\. +debug.sh'
+    FILE_CONTENT_FILTER='(^$|^ *(# +|#!|#\.|debug_))'
+    BANNER=''
+    ENTRY_POINTS='\n main "${@}"\n'
+else
+    TARGET="$SCRIPT_DIR/debug/picker"
+    DEPENDENCIES_FILTER='nothing^'
+    FILE_CONTENT_FILTER='nothing^'
+    BANNER='\n########## %s ##########\n'
+    ENTRY_POINTS='\n main "${@}"\n'
 fi
 
-printf '#!/usr/bin/env bash\n' > "$TARGET"
-chmod +x "$TARGET"
+if [[ $1 == '--test' ]]; then
+    TARGET="$SCRIPT_DIR/test/picker"
+    ENTRY_POINTS=''
+    printf '' > "$TARGET"
+else
+    printf '#!/usr/bin/env bash\n' > "$TARGET"
+    chmod +x "$TARGET"
+fi
 
 LOADED=()
 
@@ -38,20 +48,20 @@ function _load_script(){
         printf 'error: %s is unreadable\n' "$file" >&2
         return 1
     fi
-    mapfile -t dependencies < <(grep '^#\. ' "$file" | grep -vE "$DEBUG_DEPENDENCIES_FILTER" | sed 's/^#\. \+//')
+    mapfile -t dependencies < <(grep '^#\. ' "$file" | grep -vE "$DEPENDENCIES_FILTER" | sed 's/^#\. \+//')
     printf 'info: loading [%s] which dependencies are [%s]\n' "$pkg" "${dependencies[*]}" >&2
     for dp in "${dependencies[@]}"; do
         if ! _is_loaded "$dp"; then
             _load_script "$dp"
         fi
     done
-    printf '\n########## %s ##########\n' "src/${pkg}" >> "$TARGET"
-    cat "$file" | grep -v -E "$FILE_CONTENT_FILTER" >> "$TARGET"
+    printf "$BANNER" "src/${pkg}" >> "$TARGET"
+    cat "$file" | grep -vE "$FILE_CONTENT_FILTER" >> "$TARGET"
     LOADED+=("$pkg")
 }
 
 _load_script "main.sh"
 
-printf '\n main "${@}"\n' >> "$TARGET"
+printf "$ENTRY_POINTS" >> "$TARGET"
 
 printf '%s\n' "$TARGET"

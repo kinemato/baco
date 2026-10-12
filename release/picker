@@ -1,15 +1,7 @@
 #!/usr/bin/env bash
-
-########## src/init.sh ##########
-
-
 function init_default(){
     :
 }
-
-########## src/main.sh ##########
-
-
 function main(){
     init_default
 }
