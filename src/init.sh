@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# shellcheck shell=bash
 
 [[ "${PICKER_INIT_LOADED+x}" ]] && return 0
 PICKER_INIT_LOADED=x

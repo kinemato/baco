@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# shellcheck shell=bash
 # shellcheck disable=SC2059
 
 [[ "${PICKER_DEBUG_LOADED+x}" ]] && return 0
