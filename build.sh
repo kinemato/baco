@@ -43,7 +43,7 @@ function _load_script(){
         fi
     done
     sed -n '0,/^#@META$/d; p' "$file" | \
-        sed -E 's/(^ *)(.*debug_.*$)/\1:/' >> "$TARGET"
+        sed -E 's/(^ *)(.*debug::.*$)/\1:/' >> "$TARGET"
     LOADED+=("$pkg")
 }
 
