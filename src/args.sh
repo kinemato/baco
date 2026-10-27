@@ -45,8 +45,9 @@ function args::_map_short_to_long() {
     case "$1" in
         i) opt_long='input' ;;
         m) opt_long='multi' ;;
-        u) opt_long='replace-pattern' ;;
-        U) opt_long='replace-command' ;;
+        l) opt_long='live' ;;
+        r) opt_long='replace-pattern' ;;
+        R) opt_long='replace-command' ;;
         *) opt_long='' ;;
     esac
 }
@@ -63,6 +64,9 @@ function args::_read_long_options() {
             ;;
         multi)
             g_is_multi=1
+            ;;
+        live)
+            g_is_live=1
             ;;
         replace-pattern)
             opt_i+=1

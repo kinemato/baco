@@ -12,6 +12,7 @@ function init::default() {
         IFS= read -r -d '' g_stdin || :
     g_input=''
     g_is_multi=0
+    g_is_live=0
     g_replace_pattern='//*'
     g_replace_command=''
     g_filter=('init::default_filter')
