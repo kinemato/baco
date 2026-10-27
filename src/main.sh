@@ -8,10 +8,18 @@ source "${PICKER_ROOT}/args.sh"
 #@META
 
 function main() {
-    init::default
+    init::all
     args::read "$@"
-    debug::message 'stdin: %s' "$g_stdin"
-    debug::message '\n\tg_input: %s\n\tg_is_multi: %s\n\tg_replace_pattern: %s\n\tg_replace_command: %s' \
-        "$g_input" "$g_is_multi" "$g_replace_pattern" "$g_replace_command" # debug::del_this_line
-    debug::message 'filter: %s' "${g_filter[*]}"
+    debug::message 'g_stdin: %s' "$g_stdin"
+    debug::message 'g_input: %s' "$g_input"
+    debug::message 'g_opt_is_multi: %s' "$g_opt_is_multi"
+    debug::message 'g_opt_is_live: %s' "$g_opt_is_live"
+    debug::message 'g_opt_replace_pattern: %s' "$g_opt_replace_pattern"
+    debug::message 'g_opt_replace_command: %s' "$g_opt_replace_command"
+    debug::message 'g_opt_filter: %s' "${g_opt_filter[*]}"
+    debug::message 'g_tty: %s' "$g_tty"
+    debug::message 'stty_backup: %s' "$stty_backup"
+    debug::message 'stty: %s' "$(stty -g <&"$g_tty")"
+    debug::message 'traps: \n%s' "$(trap -p)"
+    debug::loop 3 ''
 }

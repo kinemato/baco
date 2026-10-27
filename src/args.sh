@@ -18,7 +18,7 @@ function args::read() {
                 break
                 ;;
             --*)
-                args::_read_long_options "${arg#--}"
+                args::_read_long_options '' "${arg#--}"
                 ;;
             -*)
                 args::_read_short_options "${arg#-}"
@@ -28,31 +28,27 @@ function args::read() {
     done
     shift $opt_i
     (( ${#@} > 0 )) \
-        && g_filter=("$@") || :
+        && g_opt_filter=("$@") || :
 }
 
 function args::_read_short_options() {
     local i opt_short opt_long
     for (( i=0; i<${#1}; i++ )); do
         opt_short="${1:i:1}"
-        args::_map_short_to_long "$opt_short"
-        args::_read_long_options "$opt_long"
+        case "$opt_short" in
+            i) opt_long='input' ;;
+            m) opt_long='multi' ;;
+            l) opt_long='live' ;;
+            r) opt_long='replace-pattern' ;;
+            R) opt_long='replace-command' ;;
+            *) opt_long='' ;;
+        esac
+        args::_read_long_options "$opt_short" "$opt_long"
     done
 }
 
-function args::_map_short_to_long() {
-    case "$1" in
-        i) opt_long='input' ;;
-        m) opt_long='multi' ;;
-        l) opt_long='live' ;;
-        r) opt_long='replace-pattern' ;;
-        R) opt_long='replace-command' ;;
-        *) opt_long='' ;;
-    esac
-}
-
 function args::_read_long_options() {
-    local opt_long="$1"
+    local opt_short="$1" opt_long="$2"
     local opt_name="${opt_short:-$opt_long}"
     case "$opt_long" in
         input)
@@ -62,24 +58,24 @@ function args::_read_long_options() {
             g_input="${args[opt_i]}"
             ;;
         multi)
-            g_is_multi=1
+            g_opt_is_multi=1
             ;;
         live)
-            g_is_live=1
+            g_opt_is_live=1
             ;;
         replace-pattern)
             opt_i+=1
             (( opt_i >= ${#args[@]} )) \
                 && utils::die 'option "%s" need a argument' "$opt_name"
-            g_replace_command=''
-            g_replace_pattern="${args[opt_i]}"
+            g_opt_replace_command=''
+            g_opt_replace_pattern="${args[opt_i]}"
             ;;
         replace-command)
             opt_i+=1
             (( opt_i >= ${#args[@]} )) \
                 && utils::die 'option "%s" need a argument' "$opt_name"
-            g_replace_command="${args[opt_i]}"
-            g_replace_pattern=''
+            g_opt_replace_command="${args[opt_i]}"
+            g_opt_replace_pattern=''
             ;;
         *)
             utils::die 'unknown option -- %s' "$opt_name"
