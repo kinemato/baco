@@ -3,6 +3,7 @@
 [[ "${BASH_SOURCE[0]}" != "$0" && "${PICKER_ENTRY_LOADED+x}" ]] && return 0
 PICKER_ENTRY_LOADED=x
 : "${PICKER_ROOT:="$( cd -- "${BASH_SOURCE[0]%/*}" >/dev/null 2>&1 && pwd )"}"
+PICKER_ROOT="${PICKER_ROOT:-.}"
 
 source "${PICKER_ROOT}/main.sh"
 #@META

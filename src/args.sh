@@ -28,8 +28,7 @@ function args::read() {
     done
     shift $opt_i
     (( ${#@} > 0 )) \
-        && g_filter=("$@")
-
+        && g_filter=("$@") || :
 }
 
 function args::_read_short_options() {

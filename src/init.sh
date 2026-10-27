@@ -23,6 +23,7 @@ function init::default_filter() {
     local lines=()
     mapfile -t lines
     for line in "${lines[@]}"; do
-        [[ "$line" =~ "$1" ]] && printf '%s\n' "$line"
+        [[ "$line" =~ $1 ]] \
+            && printf '%s\n' "$line" || :
     done
 }
