@@ -7,14 +7,19 @@ source "${PICKER_ROOT}/debug.sh"
 source "${PICKER_ROOT}/utils.sh"
 #@META
 
+declare -i _args_option_index
+declare -a _args_all
+
 function args::read() {
-    local arg args=("$@")
-    declare -i opt_i
-    for (( opt_i=0; opt_i<${#args[@]}; opt_i++ )); do
-        arg="${args[opt_i]}"
+    local arg
+    _args_all=("$@")
+    for (( _args_option_index=0; \
+            _args_option_index<${#_args_all[@]}; \
+            _args_option_index++ )); do
+        arg="${_args_all[_args_option_index]}"
         case "$arg" in
             --)
-                opt_i+=1
+                _args_option_index+=1
                 break
                 ;;
             --*)
@@ -26,7 +31,7 @@ function args::read() {
             *) break ;;
         esac
     done
-    shift $opt_i
+    shift $_args_option_index
     (( ${#@} > 0 )) \
         && g_opt_filter=("$@") || :
 }
@@ -39,6 +44,7 @@ function args::_read_short_options() {
             i) opt_long='input' ;;
             m) opt_long='multi' ;;
             l) opt_long='live' ;;
+            # --reverse: long option only
             r) opt_long='replace-pattern' ;;
             R) opt_long='replace-command' ;;
             *) opt_long='' ;;
@@ -52,10 +58,8 @@ function args::_read_long_options() {
     local opt_name="${opt_short:-$opt_long}"
     case "$opt_long" in
         input)
-            opt_i+=1
-            (( opt_i >= ${#args[@]} )) \
-                && utils::die 'option "%s" need a argument' "$opt_name"
-            g_opt_input="${args[opt_i]}"
+            args::_get_opt_arg "$opt_name"
+            g_opt_input="${_args_all[_args_option_index]}"
             ;;
         multi)
             g_opt_is_multi=1
@@ -63,25 +67,29 @@ function args::_read_long_options() {
         live)
             g_opt_is_live=1
             ;;
-        reverse) # only long
+        reverse) # long option only
             g_opt_is_reverse=1
             ;;
         replace-pattern)
-            opt_i+=1
-            (( opt_i >= ${#args[@]} )) \
-                && utils::die 'option "%s" need a argument' "$opt_name"
+            args::_get_opt_arg "$opt_name"
             g_opt_replace_command=''
-            g_opt_replace_pattern="${args[opt_i]}"
+            g_opt_replace_pattern="${_args_all[_args_option_index]}"
             ;;
         replace-command)
-            opt_i+=1
-            (( opt_i >= ${#args[@]} )) \
-                && utils::die 'option "%s" need a argument' "$opt_name"
-            g_opt_replace_command="${args[opt_i]}"
+            args::_get_opt_arg "$opt_name"
+            g_opt_replace_command="${_args_all[_args_option_index]}"
             g_opt_replace_pattern=''
             ;;
         *)
             utils::die 'unknown option -- %s' "$opt_name"
             ;;
     esac
+}
+
+function args::_get_opt_arg() {
+    declare -i arg_count="$2"
+    (( arg_count )) || arg_count=1
+    _args_option_index+="$arg_count"
+    (( _args_option_index >= ${#_args_all[@]} )) \
+        && utils::die 'option "%s" need %s argument' "$1" "$arg_count"
 }
