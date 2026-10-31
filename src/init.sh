@@ -8,11 +8,22 @@ source "${PICKER_ROOT}/utils.sh"
 source "${PICKER_ROOT}/ui.sh"
 #@META
 
+_init_stty_backup=''
+
 function init::all() {
+    init::_stdin
     init::_trap
     init::_tty
     init::_escape_sequence
+    init::_ui
+    init::_keymap
     init::_default_option
+}
+
+function init::_stdin() {
+    g_stdin=''
+    [[ -t 0 ]] || \
+        IFS= read -r -d '' g_stdin || :
 }
 
 function init::_trap() {
@@ -23,35 +34,84 @@ function init::_trap() {
 }
 
 function init::_cleanup() {
-    debug::break_point 'in init::_cleanup'
     trap - EXIT
+    debug::break_point 'in init::_cleanup'
     [[ -n $g_tty ]] || return 0
-    ui::close || :
-    [[ -n $picker_stty_backup ]] \
-        && stty "$picker_stty_backup" <&"$g_tty"
+    ui::close
+    [[ -n $_init_stty_backup ]] \
+        && stty "$_init_stty_backup" <&"$g_tty"
     exec {g_tty}>&-
 }
 
 function init::_tty() {
     exec {g_tty}<>/dev/tty \
         || utils::die 'cannot open /dev/tty'
-    picker_stty_backup=$(stty -g <&"$g_tty") \
+    _init_stty_backup=$(stty -g <&"$g_tty") \
         || utils::die '/dev/tty is not a terminal'
-    stty -echo -icanon -ixon -iexten isig intr '^C' min 1 time 0 <&"$g_tty" \
+    stty -echo -icanon -ixon -iexten -icrnl isig intr '^C' min 1 time 0 \
+        <&"$g_tty" \
         || utils::die 'cannot configure terminal'
 }
 
 function init::_escape_sequence() {
-    : # TODO
+    # move cursor is hardcoding in ui::move
+    if command -v tput >/dev/null 2>&1; then
+        g_esc_dec_screen_open=$(tput smcup 2>/dev/null)
+        g_esc_dec_screen_close=$(tput rmcup 2>/dev/null)
+        g_esc_dec_autowrap_on=$(tput smam 2>/dev/null)
+        g_esc_dec_autowrap_off=$(tput rmam 2>/dev/null)
+        g_esc_csi_clear_to_end=$(tput el 2>/dev/null)
+        g_esc_sgr_reset=$(tput sgr0 2>/dev/null)
+        g_esc_sgr_bold=$(tput bold 2>/dev/null)
+        g_esc_sgr_underscore=$(tput smul 2>/dev/null)
+        g_esc_sgr_reverse=$(tput rev 2>/dev/null)
+    fi
+    g_esc_dec_screen_open=${g_esc_dec_screen_open-$'\e[?1049h'}
+    g_esc_dec_screen_close=${g_esc_dec_screen_close-$'\e[?1049l'}
+    g_esc_dec_autowrap_on=${g_esc_dec_autowrap_on:-$'\e[?7h'}
+    g_esc_dec_autowrap_off=${g_esc_dec_autowrap_off:-$'\e[?7l'}
+    g_esc_csi_clear_to_end=${g_esc_csi_clear_to_end:-$'\e[K'}
+    g_esc_sgr_reset=${g_esc_sgr_reset:-$'\e[0m'}
+    g_esc_sgr_bold=${g_esc_sgr_bold:-$'\e[1m'}
+    g_esc_sgr_underscore=${g_esc_sgr_underscore:-$'\e[4m'}
+    g_esc_sgr_reverse=${g_esc_sgr_reverse:-$'\e[7m'}
+}
+
+function init::_ui() {
+    g_ui_ps2='> '
+    g_ui_sign_picking='*'
+    g_ui_sign_picked='+'
+    g_ui_style_picking="$g_esc_sgr_reverse"
+    g_ui_style_picked="$g_esc_sgr_bold"
+    g_ui_banner_near_by_inputline='(%s/%s)'
+    g_ui_banner_top='--- %s items above ---'
+    g_ui_banner_bottom='--- %s items below ---'
+}
+
+function init::_keymap() {
+    g_keymap_confirm=$'[\r]'
+    g_keymap_accept=$'[\cY\t]'
+    g_keymap_abort=$'[\e\cG]'
+    g_keymap_pick_next=$'[\cN\cJ]'
+    g_keymap_pick_pre=$'[\cP\cK]'
+    g_keymap_pick_page_down=$'\e\\[6~'
+    g_keymap_pick_page_up=$'\e\\[5~'
+    g_keymap_edit_del_word=$'[\cW]'
+    g_keymap_edit_del_line=$'[\cU]'
+    g_keymap_edit_back=$'[\cB]'
+    g_keymap_edit_forward=$'[\cF]'
+    g_keymap_edit_home=$'[\cA]'
+    g_keymap_edit_end=$'[\cE]'
+    g_keymap_edit_backspace=$'[\x7f\cH]'
+    g_keymap_edit_delete=$'[\cD]'
+    g_keymap_multi_toggle=$'[\cX]'
 }
 
 function init::_default_option() {
-    g_stdin=''
-    [[ -t 0 ]] || \
-        IFS= read -r -d '' g_stdin || :
-    g_input=''
+    g_opt_input=''
     g_opt_is_multi=0
     g_opt_is_live=0
+    g_opt_is_reverse=0
     g_opt_replace_pattern='//*'
     g_opt_replace_command=''
     g_opt_filter=('init::_default_filter')

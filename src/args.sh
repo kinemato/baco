@@ -55,13 +55,16 @@ function args::_read_long_options() {
             opt_i+=1
             (( opt_i >= ${#args[@]} )) \
                 && utils::die 'option "%s" need a argument' "$opt_name"
-            g_input="${args[opt_i]}"
+            g_opt_input="${args[opt_i]}"
             ;;
         multi)
             g_opt_is_multi=1
             ;;
         live)
             g_opt_is_live=1
+            ;;
+        reverse) # only long
+            g_opt_is_reverse=1
             ;;
         replace-pattern)
             opt_i+=1
