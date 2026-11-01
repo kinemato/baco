@@ -11,6 +11,7 @@ source "${PICKER_ROOT}/ui.sh"
 _init_stty_backup=''
 
 function init::all() {
+    shopt -s extglob
     init::_stdin
     init::_trap
     init::_tty
@@ -97,6 +98,7 @@ function init::_escape_sequence() {
     g_esc_sgr_reverse=${g_esc_sgr_reverse:-$'\e[7m'}
 
     g_esc=$'\e'
+    g_esc_final_byte='[@-~]'
 }
 
 function init::_ui() {
@@ -116,22 +118,23 @@ function init::_ui() {
 }
 
 function init::_keymap() {
-    g_keymap_confirm=$'[\r]'
-    g_keymap_accept=$'[\cY\t]'
-    g_keymap_abort=$'[\e\cG]'
-    g_keymap_pick_below=$'[\cN\cJ]'
-    g_keymap_pick_above=$'[\cP\cK]'
-    g_keymap_pick_page_down=$'\e\\[6~'
-    g_keymap_pick_page_up=$'\e\\[5~'
-    g_keymap_edit_del_word=$'[\cW]'
-    g_keymap_edit_del_line=$'[\cU]'
-    g_keymap_edit_back=$'[\cB]'
-    g_keymap_edit_forward=$'[\cF]'
-    g_keymap_edit_home=$'[\cA]'
-    g_keymap_edit_end=$'[\cE]'
-    g_keymap_edit_backspace=$'[\x7f\cH]'
-    g_keymap_edit_delete=$'[\cD]'
-    g_keymap_multi_toggle=$'[\cX]'
+    g_keymap_confirm=$'@(\r)'
+    g_keymap_accept=$'@(\cY|\t)'
+    g_keymap_abort=$'@(\e|\cG)'
+    g_keymap_pick_below=$'@(\cN|\cJ|\e\[B)'
+    g_keymap_pick_above=$'@(\cP|\cK|\e\[A)'
+    g_keymap_pick_page_down=$'@(\e\[6~|\ed)'
+    g_keymap_pick_page_up=$'@(\e\[5~|\eu)'
+    g_keymap_edit_input='[[:print:]]'
+    g_keymap_edit_del_word=$'@(\cW)'
+    g_keymap_edit_del_line=$'@(\cU)'
+    g_keymap_edit_back=$'@(\cB|\e\[D)'
+    g_keymap_edit_forward=$'@(\cF|\e\[C)'
+    g_keymap_edit_home=$'@(\cA|\e\[H)'
+    g_keymap_edit_end=$'@(\cE|\e\[F)'
+    g_keymap_edit_backspace=$'@(\x7f|\cH)'
+    g_keymap_edit_delete=$'@(\cD|\e\[3~)'
+    g_keymap_multi_toggle=$'@(\cX)'
 }
 
 function init::_default_option() {
