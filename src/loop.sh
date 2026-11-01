@@ -9,58 +9,64 @@ source "${PICKER_ROOT}/ui_editor.sh"
 source "${PICKER_ROOT}/ui_list.sh"
 #@META
 
-_loop_readed_key=''
+_loop_readed_keys=''
 declare -i _loop_timer_live=0
 
 function loop::start() {
+    local readed_key=''
     ui::list::init
     ui::editor::init
     while :; do
-        IFS= read -r -t 0.1 -N 1\
-            _loop_readed_key \
+        (( g_ui_is_size_changed )) && ui::refresh_size
+
+        _loop_readed_keys=''
+        IFS= read -r -t "0.1" -N 1\
+            readed_key \
             <&"$g_tty" || :
-        loop::_handle_key
+        _loop_readed_keys+="$readed_key"
+
+        [[ "$readed_key" == "$g_esc" ]] \
+            && loop::_handle_esc_keys
+
+        loop::_handle_keys
+
         ui::draw
     done
 }
 
-function loop::_handle_key() {
-    case "$_loop_readed_key" in
-        $g_esc) loop::_handle_esc_key ;;
-        '') ;;
-        *)
-            ui::mv_cl 1 1
-            ui::write "key: [$(printf '%q' "${_loop_readed_key}")]"
-            debug::log 'readed key: [%s]' "$_loop_readed_key"
-            ;;
-    esac
-}
-
-function loop::_handle_esc_key() {
+function loop::_handle_esc_keys() {
     local LC_ALL=C
-    local esc_key='' esc_keys="$g_esc"
-    IFS= read -r -t 0.1 -N 1\
+    local esc_key='' esc_keys=''
+    IFS= read -r -t "0.1" -N 1\
         esc_key \
         <&"$g_tty" || :
     esc_keys+="$esc_key"
     if [[ "$esc_key" == O ]]; then
-        IFS= read -r -t 0.1 -N 1 esc_key <&"$g_tty" \
+        IFS= read -r -t "0.1" -N 1 esc_key <&"$g_tty" \
             && esc_keys+="$esc_key"
-    fi
-    if [[ "$esc_key" == '[' ]]; then
+    elif [[ "$esc_key" == '[' ]]; then
         while \
-            IFS= read -r -t 0.1 -N 1 \
+            IFS= read -r -t "0.1" -N 1 \
                 esc_key \
                 <&"$g_tty"; do
             esc_keys+="$esc_key"
             [[ $esc_key == [@-~] ]] && break
         done
     fi
-    case "$esc_keys" in
+    _loop_readed_keys+="$esc_keys"
+}
+
+function loop::_handle_keys() {
+    case "$_loop_readed_keys" in
+        '') ;;
         *)
-            ui::mv_cl 1 1
-            ui::write "key: [$(printf '%q' "${esc_keys}")]"
-            debug::log 'readed key: [%s]' "$esc_keys"
+            ui::mv_cl 1
+            ui::write "--- top ---"
+            ui::mv_cl 2
+            ui::write "key: [$(printf '%q' "${_loop_readed_keys}")]"
+            ui::mv_cl "$g_ui_height"
+            ui::write "--- bottom ---"
+            debug::log 'readed key: [%s]' "$_loop_readed_keys"
             ;;
     esac
 }

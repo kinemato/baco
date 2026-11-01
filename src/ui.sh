@@ -23,33 +23,55 @@ function ui::draw() {
     _ui_written=''
 }
 
-function ui::get_size() {
-    declare -ig r_ui_get_size_row=0 r_ui_get_size_col=0
-    read -r \
-        r_ui_get_size_row \
-        r_ui_get_size_col \
+function ui::refresh_size() {
+    debug::log 'start ui::refresh_size'
+    local i=0 real_height="$g_opt_height"
+    g_ui_is_size_changed=0
+    read -rs \
+        g_ui_height \
+        g_ui_width \
         < <(stty size <&"$g_tty")
-    (( r_ui_get_size_row <= 0 )) \
-        && r_ui_get_size_row=24
-    (( r_ui_get_size_col <= 0 )) \
-        && r_ui_get_size_col=80
+    (( g_ui_height <= 0 || g_ui_width <= 0)) \
+        && utils::die 'cannot get terminal size'
+    (( real_height == 0 || g_ui_height < real_height )) \
+        && real_height="$g_ui_height"
+    for (( i=0; i<g_ui_base_row + real_height - g_ui_height; ++i )); do
+        ui::mv_cl "$g_ui_height"
+        ui::write $'\n'
+    done
+    (( g_ui_base_row -= i ))
+    g_ui_height="$real_height"
+
+    debug::log 'g_ui_height: %s' "$g_ui_height"
+    debug::log 'g_ui_width: %s' "$g_ui_width"
 }
 
 function ui::open() {
-    local i=0
-    ui::write "$g_esc_dec_screen_open"
+    if (( g_opt_height )); then
+        local LC_ALL=C reply=''
+        ui::printf '%s' "$g_esc_csi_report_cursor_pos"
+        IFS= read -rs -d R -t 0.5 reply <&"$g_tty"
+        reply=${reply##*"${g_esc}["}
+        debug::log 'cursor replay: %q' "$reply"
+        g_ui_base_row="${reply%%;*}"
+        g_ui_base_col="${reply##*;}"
+        debug::log 'g_ui_base_row: %s' "$g_ui_base_row"
+        debug::log 'g_ui_base_col: %s' "$g_ui_base_col"
+    else
+        g_ui_base_row=0
+        g_ui_base_col=0
+        ui::write "$g_esc_dec_screen_open"
+    fi
     ui::write "$g_esc_dec_autowrap_off"
     ui::write "$g_esc_sgr_reset"
-    ui::get_size
-    for (( i=0; i<r_ui_get_size_row; ++i )); do
-        ui::write $'\n'
-    done
+    ui::refresh_size
     _ui_is_opened=1
     ui::draw
 }
 
 function ui::close() {
-    # this func could be called in trap EXIT,
+    # this func could be called in trap EXIT
+    [[ -n $g_tty ]] || return 0
     (( _ui_is_opened )) || return 0
     ui::write "$g_esc_dec_screen_close"
     ui::write "$g_esc_dec_autowrap_on"
@@ -60,7 +82,7 @@ function ui::move() {
     declare -i row="$1" col="$2"
     (( row <= 0 )) && row=1
     (( col <= 0 )) && col=1
-    ui::write $'\e'"[${row};${col}H"
+    ui::write $'\e'"[$(( g_ui_base_row + row ));$(( g_ui_base_col + col ))H"
 }
 
 function ui::clear_to_end() {

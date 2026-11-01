@@ -24,13 +24,18 @@ function init::_stdin() {
     g_stdin=''
     [[ -t 0 ]] || \
         IFS= read -r -d '' g_stdin || :
+
+    debug::log 'g_stdin: %s' "$g_stdin"
 }
 
 function init::_trap() {
-    trap init::_cleanup EXIT
+    trap 'init::_cleanup' EXIT
     trap 'exit 129' HUP
     trap 'exit 130' INT
     trap 'exit 143' TERM
+    trap 'g_ui_is_size_changed=1' WINCH
+
+    debug::log 'traps: \n%s' "$(trap -p)"
 }
 
 function init::_cleanup() {
@@ -52,6 +57,10 @@ function init::_tty() {
     stty -echo -icanon -ixon -iexten -icrnl isig intr '^C' min 1 time 0 \
         <&"$g_tty" \
         || utils::die 'cannot configure terminal'
+
+    debug::log 'g_tty: %s' "$g_tty"
+    debug::log 'stty_backup: %s' "$_init_stty_backup"
+    debug::log 'stty: %s' "$(stty -g <&"$g_tty")"
 }
 
 function init::_escape_sequence() {
@@ -62,6 +71,7 @@ function init::_escape_sequence() {
         g_esc_dec_autowrap_on=$(tput smam 2>/dev/null)
         g_esc_dec_autowrap_off=$(tput rmam 2>/dev/null)
         g_esc_csi_clear_to_end=$(tput el 2>/dev/null)
+        g_esc_csi_report_cursor_pos=$(tput u7 2>/dev/null)
         g_esc_sgr_reset=$(tput sgr0 2>/dev/null)
         g_esc_sgr_bold=$(tput bold 2>/dev/null)
         g_esc_sgr_underscore=$(tput smul 2>/dev/null)
@@ -80,6 +90,7 @@ function init::_escape_sequence() {
     g_esc_dec_autowrap_on=${g_esc_dec_autowrap_on:-$'\e[?7h'}
     g_esc_dec_autowrap_off=${g_esc_dec_autowrap_off:-$'\e[?7l'}
     g_esc_csi_clear_to_end=${g_esc_csi_clear_to_end:-$'\e[K'}
+    g_esc_csi_report_cursor_pos=${g_esc_csi_report_cursor_pos:-$'\e[6n'}
     g_esc_sgr_reset=${g_esc_sgr_reset:-$'\e[0m'}
     g_esc_sgr_bold=${g_esc_sgr_bold:-$'\e[1m'}
     g_esc_sgr_underscore=${g_esc_sgr_underscore:-$'\e[4m'}
@@ -97,14 +108,19 @@ function init::_ui() {
     g_ui_banner_near_by_inputline='(%s/%s)'
     g_ui_banner_top='--- %s items above ---'
     g_ui_banner_bottom='--- %s items below ---'
+    declare -ig g_ui_height=0
+    declare -ig g_ui_width=0
+    declare -ig g_ui_is_size_changed=0
+    declare -ig g_ui_base_row=0
+    declare -ig g_ui_base_col=0
 }
 
 function init::_keymap() {
     g_keymap_confirm=$'[\r]'
     g_keymap_accept=$'[\cY\t]'
     g_keymap_abort=$'[\e\cG]'
-    g_keymap_pick_next=$'[\cN\cJ]'
-    g_keymap_pick_pre=$'[\cP\cK]'
+    g_keymap_pick_below=$'[\cN\cJ]'
+    g_keymap_pick_above=$'[\cP\cK]'
     g_keymap_pick_page_down=$'\e\\[6~'
     g_keymap_pick_page_up=$'\e\\[5~'
     g_keymap_edit_del_word=$'[\cW]'
@@ -119,13 +135,13 @@ function init::_keymap() {
 }
 
 function init::_default_option() {
-    g_opt_input=''
-    g_opt_is_multi=0
-    g_opt_is_live=0
-    g_opt_is_reverse=0
+    g_opt_query=''
+    declare -ig g_opt_is_live=0
     g_opt_replace_pattern='//*'
     g_opt_replace_command=''
-    g_opt_filter=('init::_default_filter')
+    declare -ig g_opt_is_reverse=0
+    declare -ig g_opt_height=0
+    declare -ag g_opt_filter=('init::_default_filter')
 }
 
 function init::_default_filter() {
