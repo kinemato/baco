@@ -34,13 +34,14 @@ function init::_trap() {
 }
 
 function init::_cleanup() {
+    debug::log 'start init::_cleanup'
     trap - EXIT
-    debug::break_point 'in init::_cleanup'
     [[ -n $g_tty ]] || return 0
     ui::close
     [[ -n $_init_stty_backup ]] \
         && stty "$_init_stty_backup" <&"$g_tty"
     exec {g_tty}>&-
+    debug::log 'end init::_cleanup'
 }
 
 function init::_tty() {
@@ -66,8 +67,16 @@ function init::_escape_sequence() {
         g_esc_sgr_underscore=$(tput smul 2>/dev/null)
         g_esc_sgr_reverse=$(tput rev 2>/dev/null)
     fi
+
+    # Use - instead of :- for the following behavior considerations:
+    # When tput is unavailable: return to ANSI sequence
+    # When tput is available but the output is empty
+    #     (the terminal explicitly does not support alternate screens):
+    #     keep it empty
+    # tput is available and outputs normally: retain the value of tput
     g_esc_dec_screen_open=${g_esc_dec_screen_open-$'\e[?1049h'}
     g_esc_dec_screen_close=${g_esc_dec_screen_close-$'\e[?1049l'}
+
     g_esc_dec_autowrap_on=${g_esc_dec_autowrap_on:-$'\e[?7h'}
     g_esc_dec_autowrap_off=${g_esc_dec_autowrap_off:-$'\e[?7l'}
     g_esc_csi_clear_to_end=${g_esc_csi_clear_to_end:-$'\e[K'}
@@ -75,6 +84,8 @@ function init::_escape_sequence() {
     g_esc_sgr_bold=${g_esc_sgr_bold:-$'\e[1m'}
     g_esc_sgr_underscore=${g_esc_sgr_underscore:-$'\e[4m'}
     g_esc_sgr_reverse=${g_esc_sgr_reverse:-$'\e[7m'}
+
+    g_esc=$'\e'
 }
 
 function init::_ui() {

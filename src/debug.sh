@@ -12,8 +12,8 @@ function debug::break_point() {
     read -r < /dev/tty
 }
 
-function debug::message() {
-    printf 'debug message: ' >&2
+function debug::log() {
+    printf 'debug log: ' >&2
     printf "$@" >&2
     printf '\n' >&2
 }
