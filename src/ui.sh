@@ -27,7 +27,7 @@ function ui::refresh_size() {
     debug::log 'start ui::refresh_size'
     local i=0 real_height="$g_opt_height"
     g_ui_is_size_changed=0
-    read -rs \
+    read -r \
         g_ui_height \
         g_ui_width \
         < <(stty size <&"$g_tty")
@@ -47,26 +47,25 @@ function ui::refresh_size() {
 }
 
 function ui::open() {
-    if (( g_opt_height )); then
-        local LC_ALL=C reply=''
-        ui::printf '%s' "$g_esc_csi_report_cursor_pos"
-        IFS= read -rs -d R -t 0.5 reply <&"$g_tty"
-        reply=${reply##*"${g_esc}["}
-        debug::log 'cursor replay: %q' "$reply"
-        g_ui_base_row="${reply%%;*}"
-        g_ui_base_col="${reply##*;}"
-        debug::log 'g_ui_base_row: %s' "$g_ui_base_row"
-        debug::log 'g_ui_base_col: %s' "$g_ui_base_col"
-    else
-        g_ui_base_row=0
-        g_ui_base_col=0
-        ui::write "$g_esc_dec_screen_open"
-    fi
+    local LC_ALL=C reply=''
+
+    (( g_opt_height )) \
+        || ui::write "$g_esc_dec_screen_open"
     ui::write "$g_esc_dec_autowrap_off"
     ui::write "$g_esc_sgr_reset"
+
+    ui::printf '%s' "$g_esc_csi_report_cursor_pos"
+    IFS= read -r -d R -t 0.5 reply <&"$g_tty"
+    reply=${reply##*"${g_esc}["}
+    g_ui_base_row="${reply%%;*}"
+    g_ui_base_col=0
     ui::refresh_size
     _ui_is_opened=1
     ui::draw
+
+    debug::log 'cursor replay: %q' "$reply"
+    debug::log 'g_ui_base_row: %s' "$g_ui_base_row"
+    debug::log 'g_ui_base_col: %s' "$g_ui_base_col"
 }
 
 function ui::close() {
