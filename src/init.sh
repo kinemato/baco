@@ -12,7 +12,6 @@ _init_stty_backup=''
 
 function init::all() {
     shopt -s extglob
-    init::_stdin
     init::_trap
     init::_tty
     init::_escape_sequence
@@ -21,7 +20,7 @@ function init::all() {
     init::_default_option
 }
 
-function init::_stdin() {
+function init::stdin() {
     g_stdin=''
     [[ -t 0 ]] || \
         IFS= read -r -d '' g_stdin || :
@@ -35,6 +34,9 @@ function init::_trap() {
     trap 'exit 130' INT
     trap 'exit 143' TERM
     trap 'g_ui_is_size_changed=1' WINCH
+    trap 'init::_cleanup' QUIT
+    # TODO trap 'TODO' TSTP
+    # TODO trap 'TODO' CONT
 
     debug::log 'traps: \n%s' "$(trap -p)"
 }

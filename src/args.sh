@@ -85,7 +85,12 @@ function args::_read_long_options() {
             ;;
         height) # long option only
             args::_get_opt_arg "$opt_name" 1
-            g_opt_height="${_args_all[_args_option_index]}"
+            # prevent from expression inject
+            if utils::is_number "${_args_all[_args_option_index]}"; then
+                g_opt_height="${_args_all[_args_option_index]}"
+            else
+                utils::die '--height: %s is not a number' "${_args_all[_args_option_index]}"
+            fi
             ;;
         *)
             utils::die 'unknown option -- %s' "$opt_name"

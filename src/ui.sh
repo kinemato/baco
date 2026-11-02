@@ -4,6 +4,7 @@
 picker_ui_loaded=x
 
 source "${PICKER_ROOT}/debug.sh"
+source "${PICKER_ROOT}/utils.sh"
 #@META
 
 _ui_written=''
@@ -21,6 +22,10 @@ function ui::write() {
 function ui::draw() {
     ui::printf '%s' "$_ui_written"
     _ui_written=''
+}
+
+function ui::overwrite() {
+    _ui_written="$1"
 }
 
 function ui::refresh_size() {
@@ -55,6 +60,7 @@ function ui::open() {
     g_ui_base_row="${reply%%;*}"
     g_ui_base_col=0
 
+    ui::overwrite ""
     (( g_opt_height )) \
         || ui::write "$g_esc_dec_screen_open"
     ui::write "$g_esc_dec_autowrap_off"
@@ -72,6 +78,7 @@ function ui::close() {
     # this func could be called in trap EXIT
     [[ -n $g_tty ]] || return 0
     (( _ui_is_opened )) || return 0
+    ui::overwrite ""
     ui::write "$g_esc_dec_screen_close"
     ui::write "$g_esc_dec_autowrap_on"
     ui::draw

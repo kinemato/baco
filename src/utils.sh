@@ -14,6 +14,10 @@ function utils::die() {
     exit 1
 }
 
+function utils::is_number() {
+    [[ $1 =~ ^[0-9]+$ ]]
+}
+
 function utils::shrink_lines() {
     : # TODO shrink all line width to size($1)
 }
