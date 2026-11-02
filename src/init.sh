@@ -32,9 +32,9 @@ function init::_trap() {
     trap 'init::_cleanup' EXIT
     trap 'exit 129' HUP
     trap 'exit 130' INT
+    trap 'exit 131' QUIT
     trap 'exit 143' TERM
     trap 'g_ui_is_size_changed=1' WINCH
-    trap 'init::_cleanup' QUIT
     # TODO trap 'TODO' TSTP
     # TODO trap 'TODO' CONT
 
@@ -67,13 +67,14 @@ function init::_tty() {
 }
 
 function init::_escape_sequence() {
-    # move cursor is hardcoding in ui::move
+    # moving the cursor is hardcoded in ui::move
     if command -v tput >/dev/null 2>&1; then
         g_esc_dec_screen_open=$(tput smcup 2>/dev/null)
         g_esc_dec_screen_close=$(tput rmcup 2>/dev/null)
         g_esc_dec_autowrap_on=$(tput smam 2>/dev/null)
         g_esc_dec_autowrap_off=$(tput rmam 2>/dev/null)
-        g_esc_csi_clear_to_end=$(tput el 2>/dev/null)
+        g_esc_csi_clear_to_eol=$(tput el 2>/dev/null)
+        g_esc_csi_clear_to_eos=$(tput ed 2>/dev/null)
         g_esc_csi_report_cursor_pos=$(tput u7 2>/dev/null)
         g_esc_sgr_reset=$(tput sgr0 2>/dev/null)
         g_esc_sgr_bold=$(tput bold 2>/dev/null)
@@ -82,7 +83,7 @@ function init::_escape_sequence() {
     fi
 
     # Use - instead of :- for the following behavior considerations:
-    # When tput is unavailable: return to ANSI sequence
+    # When tput is unavailable: fall back to ANSI sequence
     # When tput is available but the output is empty
     #     (the terminal explicitly does not support alternate screens):
     #     keep it empty
@@ -92,7 +93,8 @@ function init::_escape_sequence() {
 
     g_esc_dec_autowrap_on=${g_esc_dec_autowrap_on:-$'\e[?7h'}
     g_esc_dec_autowrap_off=${g_esc_dec_autowrap_off:-$'\e[?7l'}
-    g_esc_csi_clear_to_end=${g_esc_csi_clear_to_end:-$'\e[K'}
+    g_esc_csi_clear_to_eol=${g_esc_csi_clear_to_eol:-$'\e[K'}
+    g_esc_csi_clear_to_eos=${g_esc_csi_clear_to_eos:-$'\e[J'}
     g_esc_csi_report_cursor_pos=${g_esc_csi_report_cursor_pos:-$'\e[6n'}
     g_esc_sgr_reset=${g_esc_sgr_reset:-$'\e[0m'}
     g_esc_sgr_bold=${g_esc_sgr_bold:-$'\e[1m'}
@@ -122,7 +124,8 @@ function init::_ui() {
 function init::_keymap() {
     g_keymap_confirm=$'@(\r)'
     g_keymap_accept=$'@(\cY|\t)'
-    g_keymap_abort=$'@(\e|\cG)'
+    g_keymap_abort=$'+(\e|\cG)' # use + instead of @, for when someone presses ESC as fast as SUPERMAN
+    g_keymap_execute=$'@(\ex)'
     g_keymap_pick_below=$'@(\cN|\cJ|\e\[B)'
     g_keymap_pick_above=$'@(\cP|\cK|\e\[A)'
     g_keymap_pick_page_down=$'@(\e\[6~|\ed)'
@@ -151,10 +154,9 @@ function init::_default_option() {
 
 function init::_default_filter() {
     local line
-    local lines=()
-    mapfile -t lines
-    for line in "${lines[@]}"; do
+    while IFS= read -r line || [[ -n "$line" ]]; do
         [[ "$line" =~ $1 ]] \
-            && printf '%s\n' "$line" || :
+            && printf '%s\n' "$line"
     done
+    return 0
 }

@@ -5,8 +5,8 @@
 picker_debug_loaded=x
 #@META
 
-function debug::break_point() {
-    printf 'debug break point: ' >&2
+function debug::breakpoint() {
+    printf 'debug breakpoint: ' >&2
     printf "$@" >&2
     printf '\n' >&2
     read -r < /dev/tty

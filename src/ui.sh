@@ -69,7 +69,7 @@ function ui::open() {
     _ui_is_opened=1
     ui::draw
 
-    debug::log 'cursor replay: %q' "$reply"
+    debug::log 'cursor reply: %q' "$reply"
     debug::log 'g_ui_base_row: %s' "$g_ui_base_row"
     debug::log 'g_ui_base_col: %s' "$g_ui_base_col"
 }
@@ -79,7 +79,10 @@ function ui::close() {
     [[ -n $g_tty ]] || return 0
     (( _ui_is_opened )) || return 0
     ui::overwrite ""
-    ui::write "$g_esc_dec_screen_close"
+    ui::move 1
+    ui::write "$g_esc_csi_clear_to_eos"
+    (( g_opt_height )) \
+        || ui::write "$g_esc_dec_screen_close"
     ui::write "$g_esc_dec_autowrap_on"
     ui::draw
 }
@@ -92,7 +95,7 @@ function ui::move() {
 }
 
 function ui::clear_to_end() {
-    ui::write "$g_esc_csi_clear_to_end"
+    ui::write "$g_esc_csi_clear_to_eol"
 }
 
 function ui::mv_cl() {

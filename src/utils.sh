@@ -14,7 +14,7 @@ function utils::die() {
     exit 1
 }
 
-function utils::is_number() {
+function utils::is_positive_integer() {
     [[ $1 =~ ^[0-9]+$ ]]
 }
 

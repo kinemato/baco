@@ -36,7 +36,7 @@ function _load_script(){
         grep -v '/debug\.sh"$' | \
         sed -E 's/(^source .*\/)(.*\.sh)("$)/\2/'
     )
-    printf 'info: loading [%s] which dependencies are [%s]\n' "$pkg" "${dependencies[*]}" >&2
+    printf 'info: loading [%s] whose dependencies are [%s]\n' "$pkg" "${dependencies[*]}" >&2
     for dp in "${dependencies[@]}"; do
         if ! _is_loaded "$dp"; then
             _load_script "$dp"
