@@ -5,8 +5,8 @@ picker_loop_loaded=x
 
 source "${PICKER_ROOT}/debug.sh"
 source "${PICKER_ROOT}/ui.sh"
-source "${PICKER_ROOT}/ui_editor.sh"
-source "${PICKER_ROOT}/ui_list.sh"
+source "${PICKER_ROOT}/ui.editor.sh"
+source "${PICKER_ROOT}/ui.list.sh"
 #@META
 
 declare -i _loop_timer_live=0
