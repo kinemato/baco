@@ -12,20 +12,14 @@ _init_stty_backup=''
 
 function init::all() {
     shopt -s extglob
+    set +m
     init::_trap
+    init::_stream
     init::_tty
     init::_escape_sequence
     init::_ui
     init::_keymap
     init::_default_option
-}
-
-function init::stdin() {
-    g_stdin=''
-    [[ -t 0 ]] || \
-        IFS= read -r -d '' g_stdin || :
-
-    debug::log 'g_stdin: %s' "$g_stdin"
 }
 
 function init::_trap() {
@@ -34,6 +28,7 @@ function init::_trap() {
     trap 'exit 130' INT
     trap 'exit 131' QUIT
     trap 'exit 143' TERM
+    trap '' PIPE
     trap 'g_ui_is_size_changed=1' WINCH
     # TODO trap 'TODO' TSTP
     # TODO trap 'TODO' CONT
@@ -50,6 +45,20 @@ function init::_cleanup() {
         && stty "$_init_stty_backup" <&"$g_tty"
     exec {g_tty}>&-
     debug::log 'end init::_cleanup'
+}
+
+function init::_stream() {
+    declare -ag g_stream_stdin=()
+    g_stream_stdin_all=''
+    declare -ag g_stream_filter=( '' )
+
+    declare -ig g_stream_is_stdin_loading=1
+    [[ -t 0 ]] && g_stream_is_stdin_loading=0
+
+    declare -ig g_stream_is_filter_loading=0
+    declare -ig g_stream_filter_in=0
+    declare -ig g_stream_filter_out=0
+    declare -ig g_stream_filter_pid=0
 }
 
 function init::_tty() {
@@ -154,9 +163,12 @@ function init::_default_option() {
 
 function init::_default_filter() {
     local line
-    while IFS= read -r line || [[ -n "$line" ]]; do
-        [[ "$line" =~ $1 ]] \
+    while IFS= read -r line; do
+        [[ "$line" == *$1* ]] \
             && printf '%s\n' "$line"
     done
+    [[ -n "$line" ]] \
+    && [[ "$line" == *$1* ]] \
+        && printf '%s' "$line"
     return 0
 }

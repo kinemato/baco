@@ -13,7 +13,6 @@ source "${PICKER_ROOT}/loop.sh"
 function main() {
     init::all
     args::read "$@"
-    init::stdin # TODO change to async in distant future
     ui::open
     loop::start
     debug::log 'end main'
