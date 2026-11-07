@@ -7,17 +7,18 @@ source "${PICKER_ROOT}/debug.sh"
 source "${PICKER_ROOT}/utils.sh"
 #@META
 
-declare _stream_stdin_block
+_stream_stdin_block=''
 
 function stream::read_stdin_block() {
     (( g_stream_is_stdin_loading )) || return 0
-    [[ -n "$_stream_stdin_block" ]] \
+    if [[ -n "$_stream_stdin_block" ]] \
         && (( g_stream_is_filter_loading )) \
-        && (( g_stream_filter_in )) \
-        && return 0
+        && (( g_stream_filter_in )); then
+        return 0
+    fi
     declare -i read_status=0
     local IFS=''
-    read -r -t 0.01 -N 1024 _stream_stdin_block
+    read -r -t 0.01 -N 128 _stream_stdin_block
     read_status="$?"
     [[ -n "$_stream_stdin_block" ]] \
         && g_stream_stdin+=( "$_stream_stdin_block" )
@@ -26,6 +27,7 @@ function stream::read_stdin_block() {
         g_stream_stdin_all="${g_stream_stdin[*]}"
         unset g_stream_stdin
     fi
+    [[ -n "$_stream_stdin_block" ]] && debug::log 'stdin_block:\n%s' "$_stream_stdin_block"
 }
 
 function stream::read_filter_block() {
@@ -34,7 +36,8 @@ function stream::read_filter_block() {
     local filter_block=''
     if (( g_stream_is_stdin_loading )); then
         if read -t 0 <&"$g_stream_filter_out"; then
-            IFS= read -r -t 0.01 -N 2048 filter_block \
+            debug::log 'stream::read_filter_block: read when stdin loading'
+            IFS= read -r -t 0.1 -N 128 filter_block \
                 <&"$g_stream_filter_out"
             read_status="$?"
         else
@@ -45,18 +48,20 @@ function stream::read_filter_block() {
     else
         # If the number of characters happens to be an integer multiple of
         # 2048, it will never be possible to determine whether the reading is
-        # complete by using read -t 0.  Therefore, after reading stdin, use a
-        # waiting time of 0.1 to read the output of the filter.
-        IFS= read -r -t 0.01 -N 2048 filter_block \
+        # complete by using read -t 0. Therefore, after reading stdin, use a
+        # waiting time of 0.01 to read the output of the filter.
+        IFS= read -r -t 0.1 -N 128 filter_block \
             <&"$g_stream_filter_out"
         read_status="$?"
     fi
     if (( read_status == 0 )); then # normal read
+        debug::log 'stream::read_filter_block: normal read'
         stream::_tidy_filter_block "$filter_block"
     elif (( read_status > 128 )); then # timeout
         # While the output pipe of the filter is empty,
         # quickly write data to the filter.
         if (( g_stream_filter_in )); then
+            [[ -n  "$_stream_stdin_block" ]] && debug::log 'stream::read_filter_block: _stream_stdin_block:\n%s' "$_stream_stdin_block"
             trap '' PIPE
             printf '%s' "$_stream_stdin_block" \
                 1>&"$g_stream_filter_in" \
@@ -88,6 +93,7 @@ function stream::_tidy_filter_block() {
 }
 
 function stream::run_filter() {
+    debug::log 'stream::run_filter start'
     stream::stop_filter
     set -m
     coproc _stream_filter_proc { stream::_filter_proc; }
@@ -98,6 +104,7 @@ function stream::run_filter() {
     g_stream_filter_pid="$_stream_filter_proc_PID"
     g_stream_filter=( '' )
     g_stream_is_filter_loading=1
+    debug::log 'stream::run_filter end'
 }
 
 function stream::stop_filter() {
@@ -115,18 +122,27 @@ function stream::stop_filter() {
 }
 
 function stream::_filter_proc() {
+    debug::log 'stream::_filter_proc start'
     set +m
     local block='' IFS=''
+    declare -i read_status=0
     if (( g_stream_is_stdin_loading )); then
+        debug::log 'stream::_filter_proc: filter by 1'
+        # debug::log 'stream::_filter_proc: stdin:\n%s' "${g_stream_stdin[*]}"
         {
             printf '%s' "${g_stream_stdin[*]}"
-            while read -r -N 1024 block; do
+            while :; do
+                read -r -t 0.1 -N 1024 block
+                read_status="$?"
                 printf '%s' "$block"
+                # [[ -n  "$block" ]] && debug::log 'stream::_filter_proc: block:\n%s' "$block"
+                (( read_status == 1 )) && break
             done
-            printf '%s' "$block"
         } | "${g_opt_filter[@]}" "$g_opt_query" 2>&1
     else
+        debug::log 'stream::_filter_proc: filter by 2'
         printf '%s' "$g_stream_stdin_all" \
             | "${g_opt_filter[@]}" "$g_opt_query" 2>&1
     fi
+    debug::log 'stream::_filter_proc end'
 }

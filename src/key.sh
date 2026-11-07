@@ -56,6 +56,8 @@ function key::_handle_keys() {
         $g_keymap_edit_input) debug::log 'g_keymap_edit_input: %s' "$1"; ui::mv_cl 3; ui::write 'edit_input' ;;&
         $g_keymap_confirm) debug::log 'g_keymap_confirm: %s' "$1"; ui::mv_cl 3; ui::write 'confirm' ;;&
         $g_keymap_accept)
+            ui::mv_cl 1
+            ui::write "$g_esc_csi_clear_to_eos"
             timer::invoke 0
             ;;
         $g_keymap_abort) debug::log 'g_keymap_abort: %s' "$1"; ui::mv_cl 3; ui::write 'abort' ;;&
