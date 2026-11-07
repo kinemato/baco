@@ -16,16 +16,16 @@ function stream::read_stdin_block() {
         && (( g_stream_filter_in )) \
         && return 0
     declare -i read_status=0
-    IFS= read -r -t 0.01 -N 1024 _stream_stdin_block
+    local IFS=''
+    read -r -t 0.01 -N 1024 _stream_stdin_block
     read_status="$?"
     [[ -n "$_stream_stdin_block" ]] \
         && g_stream_stdin+=( "$_stream_stdin_block" )
     if (( read_status == 1 )); then # EOF
         g_stream_is_stdin_loading=0
-        IFS= g_stream_stdin_all="${g_stream_stdin[*]}"
+        g_stream_stdin_all="${g_stream_stdin[*]}"
         unset g_stream_stdin
     fi
-    [[ -n "$_stream_stdin_block" ]] && debug::log 'stdin_block:\n%s' "$_stream_stdin_block"
 }
 
 function stream::read_filter_block() {
@@ -59,7 +59,7 @@ function stream::read_filter_block() {
         if (( g_stream_filter_in )); then
             trap '' PIPE
             printf '%s' "$_stream_stdin_block" \
-                >&"$g_stream_filter_in" \
+                1>&"$g_stream_filter_in" \
                 2>/dev/null
             trap - PIPE
             _stream_stdin_block=''
@@ -116,11 +116,11 @@ function stream::stop_filter() {
 
 function stream::_filter_proc() {
     set +m
-    local block=''
+    local block='' IFS=''
     if (( g_stream_is_stdin_loading )); then
         {
-            IFS= printf '%s' "${g_stream_stdin[*]}"
-            while IFS= read -r -N 1024 block; do
+            printf '%s' "${g_stream_stdin[*]}"
+            while read -r -N 1024 block; do
                 printf '%s' "$block"
             done
             printf '%s' "$block"

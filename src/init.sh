@@ -28,7 +28,6 @@ function init::_trap() {
     trap 'exit 130' INT
     trap 'exit 131' QUIT
     trap 'exit 143' TERM
-    trap '' PIPE
     trap 'g_ui_is_size_changed=1' WINCH
     # TODO trap 'TODO' TSTP
     # TODO trap 'TODO' CONT
