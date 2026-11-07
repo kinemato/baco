@@ -18,7 +18,7 @@ function stream::read_stdin_block() {
     fi
     declare -i read_status=0
     local IFS=''
-    read -r -t 0.01 -N 128 _stream_stdin_block
+    read -r -d '' -t 0.05 _stream_stdin_block
     read_status="$?"
     [[ -n "$_stream_stdin_block" ]] \
         && g_stream_stdin+=( "$_stream_stdin_block" )
@@ -37,27 +37,20 @@ function stream::read_filter_block() {
     if (( g_stream_is_stdin_loading )); then
         if read -t 0 <&"$g_stream_filter_out"; then
             debug::log 'stream::read_filter_block: read when stdin loading'
-            IFS= read -r -t 0.1 -N 128 filter_block \
+            IFS= read -r -d '' -t 0.05 filter_block \
                 <&"$g_stream_filter_out"
             read_status="$?"
-        else
-            # When stdin is loading and filter does not output any output,
-            # it is regarded as timeout.
-            read_status=129
         fi
     else
         # If the number of characters happens to be an integer multiple of
         # 2048, it will never be possible to determine whether the reading is
         # complete by using read -t 0. Therefore, after reading stdin, use a
         # waiting time of 0.01 to read the output of the filter.
-        IFS= read -r -t 0.1 -N 128 filter_block \
+        IFS= read -r -d '' -t 0.05 filter_block \
             <&"$g_stream_filter_out"
         read_status="$?"
     fi
-    if (( read_status == 0 )); then # normal read
-        debug::log 'stream::read_filter_block: normal read'
-        stream::_tidy_filter_block "$filter_block"
-    elif (( read_status > 128 )); then # timeout
+    if ! read -t 0 <&"$g_stream_filter_out"; then # filter out clear
         # While the output pipe of the filter is empty,
         # quickly write data to the filter.
         if (( g_stream_filter_in )); then
@@ -73,14 +66,15 @@ function stream::read_filter_block() {
                 g_stream_filter_in=0
             fi
         fi
-        stream::_tidy_filter_block "$filter_block"
-    else # EOF
-        stream::_tidy_filter_block "$filter_block"
+    fi
+    stream::_tidy_filter_block "$filter_block"
+    if (( read_status == 1 )); then # EOF
         g_stream_is_filter_loading=0
     fi
 }
 
 function stream::_tidy_filter_block() {
+    [[ -n "$1" ]] || return 0
     local block="$1"
     declare -i last_index=$(( "${#g_stream_filter[@]}" - 1 ))
     while [[ "$block" == *$'\n'* ]]; do
@@ -132,7 +126,7 @@ function stream::_filter_proc() {
         {
             printf '%s' "${g_stream_stdin[*]}"
             while :; do
-                read -r -t 0.1 -N 1024 block
+                read -r -d '' -t 0.05 block
                 read_status="$?"
                 printf '%s' "$block"
                 # [[ -n  "$block" ]] && debug::log 'stream::_filter_proc: block:\n%s' "$block"
