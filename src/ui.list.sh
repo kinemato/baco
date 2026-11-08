@@ -34,6 +34,10 @@ function ui::list::leave() {
 }
 
 function ui::list::pick_below() {
+    if ! (( g_opt_is_reverse )) && [[ -z "$1" ]]; then
+        ui::list::pick_above do_not_back
+        return 0
+    fi
     declare -i last_pos="$g_ui_list_picking_pos"
     declare -i filter_output_size=0
     ui::list::get_filter_output_size filter_output_size
@@ -45,6 +49,10 @@ function ui::list::pick_below() {
 }
 
 function ui::list::pick_above() {
+    if ! (( g_opt_is_reverse )) && [[ -z "$1" ]]; then
+        ui::list::pick_below do_not_back
+        return 0
+    fi
     declare -i last_pos="$g_ui_list_picking_pos"
     declare -i filter_output_size=0
     ui::list::get_filter_output_size filter_output_size
@@ -94,17 +102,17 @@ function ui::list::clear_picked() {
 function ui::list::refresh_line() {
     declare -i pos="$1"
     declare -i index=$(( pos - 1 ))
-    declare -i visual_pos=$(( index - _ui_list_data_index + _ui_list_pos ))
-    if (( visual_pos < 1 )) || (( visual_pos > _ui_list_height )); then
+    declare -i draw_i=$(( index - _ui_list_data_index ))
+    if (( draw_i < 0 )) || (( draw_i >= _ui_list_height )); then
         ui::list::refresh
         return 0
     fi
-    ui::list::_write_line "$visual_pos" "$index"
+    ui::list::_write_line "$draw_i" "$index"
 }
 
 function ui::list::refresh() {
     declare -i i=0
-    declare -i draw_p=0
+    declare -i draw_i=0
     declare -i data_i=0
     declare -i picking_index=$(( g_ui_list_picking_pos - 1 ))
     declare -i filter_output_size=0
@@ -127,9 +135,9 @@ function ui::list::refresh() {
         $(( filter_output_size - _ui_list_data_index ))
 
     for (( i = 0; i < _ui_list_visual_height; i++ )); do
-        draw_p=$(( _ui_list_pos + i ))
+        draw_i=$(( i ))
         data_i=$(( _ui_list_data_index + i ))
-        ui::list::_write_line "$draw_p" "$data_i"
+        ui::list::_write_line "$draw_i" "$data_i"
     done
     for (( i = _ui_list_visual_height; i < _ui_list_height; i++ )); do
         ui::mv_cl $(( _ui_list_pos + i ))
@@ -149,7 +157,7 @@ function ui::list::lazy_refresh() {
 }
 
 function ui::list::_write_line() {
-    declare -i draw_p="$1"
+    declare -i draw_i="$1"
     declare -i data_i="$2"
     declare -i picking_index=$(( g_ui_list_picking_pos - 1 ))
     local sign_picking=''
@@ -167,7 +175,12 @@ function ui::list::_write_line() {
     else
         sign_picked=' '
     fi
-    ui::mv_cl "$draw_p"
+    if (( g_opt_is_reverse )); then
+        draw_i=$(( draw_i + _ui_list_pos ))
+    else
+        draw_i=$(( _ui_list_height - draw_i ))
+    fi
+    ui::mv_cl "$draw_i"
     ui::writef '%s%s%s%s' \
         "$style" \
         "$sign_picking" \
