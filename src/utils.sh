@@ -50,6 +50,15 @@ function utils::max() {
     printf -v "$re" '%i' "$v"
 }
 
+function utils::reverse() {
+    declare -i v="${!1}"
+    if (( v )); then
+        printf -v "$1" '%i' '0'
+    else
+        printf -v "$1" '%i' '1'
+    fi
+}
+
 function utils::shrink_lines() {
     : # TODO shrink all line width to size($1)
 }

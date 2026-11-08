@@ -23,7 +23,7 @@ function stream::read_stdin_block() {
     fi
     declare -i read_status=0
     local IFS=''
-    read -r -d '' -t 0.05 _stream_stdin_block
+    read -r -d '' -t 0.01 _stream_stdin_block
     read_status="$?"
     [[ -n "$_stream_stdin_block" ]] \
         && _stream_stdin+=( "$_stream_stdin_block" )
@@ -42,7 +42,7 @@ function stream::read_filter_block() {
     if (( g_stream_is_stdin_loading )); then
         if read -t 0 <&"$_stream_filter_out"; then
             debug::log 'stream::read_filter_block: read when stdin loading'
-            IFS= read -r -d '' -t 0.05 filter_block \
+            IFS= read -r -d '' -t 0.01 filter_block \
                 <&"$_stream_filter_out"
             read_status="$?"
         fi
@@ -51,7 +51,8 @@ function stream::read_filter_block() {
         # 2048, it will never be possible to determine whether the reading is
         # complete by using read -t 0. Therefore, after reading stdin, use a
         # waiting time of 0.01 to read the output of the filter.
-        IFS= read -r -d '' -t 0.05 filter_block \
+        debug::log 'stream::read_filter_block: read when stdin loaded'
+        IFS= read -r -d '' -t 0.01 filter_block \
             <&"$_stream_filter_out"
         read_status="$?"
     fi
@@ -66,7 +67,9 @@ function stream::read_filter_block() {
                 2>/dev/null
             trap - PIPE
             _stream_stdin_block=''
+            debug::log 'stream::read_filter_block: g_stream_is_stdin_loading: %s' "$g_stream_is_stdin_loading"
             if ! (( g_stream_is_stdin_loading )); then
+                debug::log 'stream::read_filter_block: close filter in: %i' "$_stream_filter_in"
                 exec {_stream_filter_in}>&-
                 _stream_filter_in=0
             fi
@@ -74,7 +77,7 @@ function stream::read_filter_block() {
     fi
     stream::_tidy_filter_block "$filter_block"
     if (( read_status == 1 )); then # EOF
-        g_stream_is_filter_loading=0
+        stream::stop_filter
     fi
 }
 
@@ -83,12 +86,12 @@ function stream::_tidy_filter_block() {
     local block="$1"
     declare -i last_index=$(( "${#g_stream_filter_output[@]}" - 1 ))
     while [[ "$block" == *$'\n'* ]]; do
-        g_stream_filter_output["$last_index"]+="${block%%$'\n'*}"
+        g_stream_filter_output[last_index]+="${block%%$'\n'*}"
         g_stream_filter_output+=( '' )
         (( last_index++ ))
         block="${block#*$'\n'}"
     done
-    g_stream_filter_output["$last_index"]+="$block"
+    g_stream_filter_output[last_index]+="$block"
 }
 
 function stream::run_filter() {
@@ -97,8 +100,12 @@ function stream::run_filter() {
     set -m
     coproc _stream_filter_proc { stream::_filter_proc; }
     set +m
-    exec {_stream_filter_out}<&"${_stream_filter_proc[0]}"
-    exec {_stream_filter_in}<&"${_stream_filter_proc[1]}"
+    declare -i filter_proc_out="${_stream_filter_proc[0]}"
+    declare -i filter_proc_in="${_stream_filter_proc[1]}"
+    exec {_stream_filter_out}<&"$filter_proc_out"
+    exec {_stream_filter_in}>&"$filter_proc_in"
+    exec {filter_proc_out}<&-
+    exec {filter_proc_in}>&-
     # shellcheck disable=SC2154
     _stream_filter_pid="$_stream_filter_proc_PID"
     g_stream_filter_output=( '' )
@@ -107,6 +114,7 @@ function stream::run_filter() {
 }
 
 function stream::stop_filter() {
+    debug::log 'stream stop_filter'
     g_stream_is_filter_loading=0
     _stream_stdin_block=''
     # Although it's basically impossible to reach 0 here,
@@ -118,6 +126,8 @@ function stream::stop_filter() {
         kill -- "-$_stream_filter_pid"
         wait "$_stream_filter_pid"
     fi
+
+    "${g_callback_filter_loaded[@]}"
 }
 
 function stream::_filter_proc() {
@@ -137,6 +147,7 @@ function stream::_filter_proc() {
                 # [[ -n  "$block" ]] && debug::log 'stream::_filter_proc: block:\n%s' "$block"
                 (( read_status == 1 )) && break
             done
+            debug::log 'stream::_filter_proc: stdin EOF'
         } | "${g_opt_filter[@]}" "$g_ui_input" 2>&1
     else
         debug::log 'stream::_filter_proc: filter by 2'

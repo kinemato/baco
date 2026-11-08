@@ -7,8 +7,9 @@ source "${PICKER_ROOT}/debug.sh"
 source "${PICKER_ROOT}/stream.sh"
 source "${PICKER_ROOT}/key.sh"
 source "${PICKER_ROOT}/ui.sh"
-source "${PICKER_ROOT}/ui.editor.sh"
 source "${PICKER_ROOT}/ui.list.sh"
+source "${PICKER_ROOT}/ui.banner.sh"
+source "${PICKER_ROOT}/ui.editor.sh"
 source "${PICKER_ROOT}/timer.sh"
 #@META
 
@@ -16,7 +17,9 @@ declare -i _loop_timer_live=0
 
 function loop::start() {
     ui::list::init
+    ui::banner::init
     ui::editor::init
+    ui::editor::accept
     timer::regist 'loop::_timer_handle'
     timer::invoke 0
     while :; do
@@ -30,7 +33,11 @@ function loop::start() {
 }
 
 function loop::_timer_handle() {
+    debug::log 'loop _timer_handle'
+    ui::list::leave
+    g_callback_filter_loaded=( 'ui::banner::show_message' '' )
     stream::run_filter
+    ui::banner::show_message 'loading...'
 }
 
 function loop::_task_trigger_timer() {
@@ -41,6 +48,7 @@ function loop::_task_refresh_size() {
     (( g_ui_is_size_changed )) || return 0
     ui::refresh_size
     ui::list::init
+    ui::banner::init
     ui::editor::init
 }
 
@@ -58,6 +66,7 @@ function loop::_task_read_key() {
 
 function loop::_task_draw_ui() {
     ui::list::lazy_refresh
+    ui::banner::lazy_refresh
     ui::editor::refresh
     ui::draw
 }

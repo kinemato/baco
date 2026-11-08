@@ -20,6 +20,7 @@ function init::all() {
     init::_ui
     init::_keymap
     init::_default_option
+    init::_callback
 }
 
 function init::_trap() {
@@ -123,6 +124,7 @@ function init::_ui() {
     declare -ig g_ui_is_size_changed=0
     declare -ig g_ui_base_row=0
     declare -ig g_ui_base_col=0
+    declare -ig g_ui_list_picking_pos=0
 }
 
 function init::_keymap() {
@@ -153,4 +155,8 @@ function init::_default_option() {
     declare -ig g_opt_is_reverse=0
     declare -ig g_opt_height=0
     declare -ag g_opt_filter=( 'utils::filter' )
+}
+
+function init::_callback() {
+    declare -ag g_callback_filter_loaded=()
 }

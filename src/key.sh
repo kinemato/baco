@@ -5,8 +5,9 @@ picker_key_loaded=x
 
 source "${PICKER_ROOT}/debug.sh"
 source "${PICKER_ROOT}/ui.sh"
-source "${PICKER_ROOT}/ui.editor.sh"
 source "${PICKER_ROOT}/ui.list.sh"
+source "${PICKER_ROOT}/ui.banner.sh"
+source "${PICKER_ROOT}/ui.editor.sh"
 source "${PICKER_ROOT}/timer.sh"
 #@META
 
@@ -56,7 +57,6 @@ function key::_handle_keys() {
     case "$1" in
         $g_keymap_edit_input)
             debug::log 'g_keymap_edit_input: %s' "$1"
-            ui::list::leave
             ui::editor::input "$1"
             timer::invoke 1
             ;;
@@ -65,7 +65,6 @@ function key::_handle_keys() {
             ;;
         $g_keymap_accept)
             debug::log 'g_keymap_accept: %s' "$1"
-            ui::list::leave
             ui::editor::accept
             timer::invoke 0
             ;;

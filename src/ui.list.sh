@@ -13,50 +13,78 @@ declare -i _ui_list_pos=0
 declare -i _ui_list_height=0
 declare -i _ui_list_visual_height=0
 declare -i _ui_list_data_index=0
-declare -i _ui_list_picking_pos=0
+declare -i g_ui_list_picking_pos=0
 declare -A _ui_list_picked=()
+declare -i _ui_list_picker_count=0
 
 function ui::list::init() {
     if (( g_opt_is_reverse )); then
-        _ui_list_pos=2
+        _ui_list_pos=3
     else
         _ui_list_pos=1
     fi
-    _ui_list_height=$(( g_ui_height - 1 ))
+    _ui_list_height=$(( g_ui_height - 2 ))
     ui::list::refresh
 }
 
 function ui::list::leave() {
-    declare -i last_pos="$_ui_list_picking_pos"
-    _ui_list_picking_pos=0
+    declare -i last_pos="$g_ui_list_picking_pos"
+    g_ui_list_picking_pos=0
     ui::list::refresh_line "$last_pos"
 }
 
 function ui::list::pick_below() {
-    declare -i last_pos="$_ui_list_picking_pos"
-    _ui_list_picking_pos=$(( _ui_list_picking_pos % "${#g_stream_filter_output[@]}" ))
-    (( _ui_list_picking_pos++ ))
+    declare -i last_pos="$g_ui_list_picking_pos"
+    declare -i filter_output_size=0
+    ui::list::get_filter_output_size filter_output_size
+    (( filter_output_size == 0 )) && return 0
+    g_ui_list_picking_pos=$(( g_ui_list_picking_pos % filter_output_size ))
+    (( g_ui_list_picking_pos++ ))
     ui::list::refresh_line "$last_pos"
-    ui::list::refresh_line "$_ui_list_picking_pos"
+    ui::list::refresh_line "$g_ui_list_picking_pos"
 }
 
 function ui::list::pick_above() {
-    declare -i last_pos="$_ui_list_picking_pos"
-    (( _ui_list_picking_pos-- ))
-    (( _ui_list_picking_pos <= 0 )) \
-        && _ui_list_picking_pos="${#g_stream_filter_output[@]}"
+    declare -i last_pos="$g_ui_list_picking_pos"
+    declare -i filter_output_size=0
+    ui::list::get_filter_output_size filter_output_size
+    (( filter_output_size == 0 )) && return 0
+    (( g_ui_list_picking_pos-- ))
+    (( g_ui_list_picking_pos <= 0 )) \
+        && g_ui_list_picking_pos="$filter_output_size"
     ui::list::refresh_line "$last_pos"
-    ui::list::refresh_line "$_ui_list_picking_pos"
+    ui::list::refresh_line "$g_ui_list_picking_pos"
 }
 
 function ui::list::toggle() {
-    declare -i picking_index=$(( _ui_list_picking_pos - 1 ))
-    if (( ${_ui_list_picked[$picking_index]} )); then
-        _ui_list_picked[$(( _ui_list_picking_pos - 1 ))]=0
+    declare -i picking_index=$(( g_ui_list_picking_pos - 1 ))
+    declare -i filter_output_size=0
+    declare -i i=0
+    ui::list::get_filter_output_size filter_output_size
+    (( filter_output_size == 0 )) && return 0
+    if (( picking_index < 0 )); then
+        if (( _ui_list_picker_count < filter_output_size )); then # select all
+            for (( i = 0; i < filter_output_size; i++ )); do
+                _ui_list_picked[$i]=1
+            done
+            _ui_list_picker_count="$filter_output_size"
+            ui::list::refresh
+        else # unselect all
+            for (( i = 0; i < filter_output_size; i++ )); do
+                _ui_list_picked[$i]=0
+            done
+            _ui_list_picker_count=0
+            ui::list::refresh
+        fi
     else
-        _ui_list_picked[$(( _ui_list_picking_pos - 1 ))]=1
+        utils::reverse "_ui_list_picked[$picking_index]"
+        if (( "$_ui_list_picked[$picking_index]" )); then
+            (( _ui_list_picker_count++ ))
+        else
+            (( _ui_list_picker_count-- ))
+        fi
+        ui::list::refresh_line "$g_ui_list_picking_pos"
     fi
-    ui::list::refresh_line "$_ui_list_picking_pos"
 }
 
 function ui::list::refresh_line() {
@@ -74,9 +102,11 @@ function ui::list::refresh() {
     declare -i i=0
     declare -i draw_p=0
     declare -i data_i=0
-    declare -i picking_index=$(( _ui_list_picking_pos - 1 ))
+    declare -i picking_index=$(( g_ui_list_picking_pos - 1 ))
+    declare -i filter_output_size=0
+    ui::list::get_filter_output_size filter_output_size
 
-    (( _ui_list_data_index >= "${#g_stream_filter_output[@]}" )) \
+    (( _ui_list_data_index >= filter_output_size )) \
         && _ui_list_data_index=0
 
     (( "$picking_index" >= 0 )) \
@@ -86,26 +116,29 @@ function ui::list::refresh() {
 
     utils::max _ui_list_data_index \
         "$_ui_list_data_index" \
-        $(( _ui_list_picking_pos - _ui_list_height ))
+        $(( g_ui_list_picking_pos - _ui_list_height ))
 
     utils::min _ui_list_visual_height \
         "$_ui_list_height" \
-        $(( "${#g_stream_filter_output[@]}" - _ui_list_data_index ))
+        $(( filter_output_size - _ui_list_data_index ))
 
-    for (( i=0; i<_ui_list_visual_height; i++ )); do
+    for (( i = 0; i < _ui_list_visual_height; i++ )); do
         draw_p=$(( _ui_list_pos + i ))
         data_i=$(( _ui_list_data_index + i ))
         ui::list::_write_line "$draw_p" "$data_i"
     done
-    ui::mv_cl $(( _ui_list_pos + i ))
-    ui::write "$g_esc_csi_clear_to_eos"
+    for (( i = _ui_list_visual_height; i < _ui_list_height; i++ )); do
+        ui::mv_cl $(( _ui_list_pos + i ))
+    done
 }
 
 function ui::list::lazy_refresh() {
     declare -i height=0
+    declare -i filter_output_size=0
+    ui::list::get_filter_output_size filter_output_size
     utils::min height \
         "$_ui_list_height" \
-        $(( "${#g_stream_filter_output[@]}" - _ui_list_data_index ))
+        $(( filter_output_size - _ui_list_data_index ))
     if (( height != _ui_list_visual_height )); then
         ui::list::refresh
     fi
@@ -114,7 +147,7 @@ function ui::list::lazy_refresh() {
 function ui::list::_write_line() {
     declare -i draw_p="$1"
     declare -i data_i="$2"
-    declare -i picking_index=$(( _ui_list_picking_pos - 1 ))
+    declare -i picking_index=$(( g_ui_list_picking_pos - 1 ))
     local sign_picking=''
     local sign_picked=''
     local style=''
@@ -125,7 +158,7 @@ function ui::list::_write_line() {
         sign_picking=' '
         style="$g_esc_sgr_reset"
     fi
-    if (( ${_ui_list_picked["$data_i"]} )); then
+    if (( ${_ui_list_picked[$data_i]} )); then
         sign_picked="$g_ui_sign_picked"
     else
         sign_picked=' '
@@ -135,5 +168,13 @@ function ui::list::_write_line() {
         "$style" \
         "$sign_picking" \
         "$sign_picked" \
-        "${g_stream_filter_output[$data_i]}"
+        "${g_stream_filter_output[data_i]}"
+}
+
+function ui::list::get_filter_output_size() {
+    declare -i size="${#g_stream_filter_output[@]}"
+    [[ -z "${g_stream_filter_output[size - 1]}" ]] \
+        && (( size-- ))
+    printf -v "$1" '%i' "$size"
+
 }

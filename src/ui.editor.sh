@@ -8,14 +8,14 @@ source "${PICKER_ROOT}/ui.sh"
 #@META
 
 _ui_editor_origin_input=''
-declare -i _ui_editor_position=0
+declare -i _ui_editor_pos=0
 declare -i _ui_editor_width=0
 
 function ui::editor::init() {
     if (( g_opt_is_reverse )); then
-        _ui_editor_position=1
+        _ui_editor_pos=1
     else
-        _ui_editor_position=g_ui_height
+        _ui_editor_pos=g_ui_height
     fi
     _ui_editor_width=$(( g_ui_width - "${#g_ui_ps2}" ))
 }
@@ -35,10 +35,11 @@ function ui::editor::abort() {
 
 function ui::editor::backspace() {
     g_ui_input="${g_ui_input%?}"
+    _ui_editor_origin_input="$g_ui_input"
 }
 
 function ui::editor::refresh() {
-    ui::mv_cl "$_ui_editor_position"
+    ui::mv_cl "$_ui_editor_pos"
     ui::writef '%s%s%s' \
         "$g_esc_sgr_reset" \
         "$g_ui_ps2" \
