@@ -6,7 +6,7 @@ picker_timer_loaded=x
 source "${PICKER_ROOT}/debug.sh"
 #@META
 
-_timer_cmd=()
+declare -a _timer_cmd=()
 declare -i _timer_delay=0
 declare -i _timer_is_invoked=0
 
@@ -23,6 +23,7 @@ function timer::invoke() {
 function timer::trigger() {
     (( _timer_is_invoked )) && return 0
     (( "$SECONDS" < "$_timer_delay" )) && return 0
+    debug::log 'second: %s' "$SECONDS"
     "${_timer_cmd[@]}"
     _timer_is_invoked=1
 }

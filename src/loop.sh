@@ -17,7 +17,7 @@ declare -i _loop_timer_live=0
 function loop::start() {
     ui::list::init
     ui::editor::init
-    timer::regist 'stream::run_filter'
+    timer::regist 'loop::_timer_handle'
     timer::invoke 0
     while :; do
         loop::_task_trigger_timer
@@ -29,12 +29,19 @@ function loop::start() {
     done
 }
 
+function loop::_timer_handle() {
+    stream::run_filter
+}
+
 function loop::_task_trigger_timer() {
     timer::trigger
 }
 
 function loop::_task_refresh_size() {
-    (( g_ui_is_size_changed )) && ui::refresh_size
+    (( g_ui_is_size_changed )) || return 0
+    ui::refresh_size
+    ui::list::init
+    ui::editor::init
 }
 
 function loop::_task_read_stdin_block() {
@@ -50,11 +57,7 @@ function loop::_task_read_key() {
 }
 
 function loop::_task_draw_ui() {
-    local i=4
-    for line in "${g_stream_filter[@]}"; do
-        ui::mv_cl $i
-        ui::write "$line"
-        (( i++ ))
-    done
+    ui::list::lazy_refresh
+    ui::editor::refresh
     ui::draw
 }

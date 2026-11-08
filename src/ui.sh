@@ -19,8 +19,18 @@ function ui::write() {
     _ui_written+="$1"
 }
 
+function ui::writef() {
+    local v=''
+    # shellcheck disable=SC2059
+    printf -v v "$@"
+    _ui_written+="$v"
+}
+
 function ui::draw() {
-    ui::printf '%s' "$_ui_written"
+    ui::printf '%s%s%s' \
+        "$g_esc_dec_hide_cursor" \
+        "$_ui_written" \
+        "$g_esc_dec_show_cursor"
     _ui_written=''
 }
 

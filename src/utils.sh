@@ -18,6 +18,38 @@ function utils::is_positive_integer() {
     [[ $1 =~ ^[0-9]+$ ]]
 }
 
+function utils::filter() {
+    local line
+    while IFS= read -r line; do
+        [[ "$line" == *$1* ]] \
+            && printf '%s\n' "$line"
+    done
+    [[ -n "$line" ]] \
+    && [[ "$line" == *$1* ]] \
+        && printf '%s' "$line"
+    return 0
+}
+
+function utils::min() {
+    local re="$1"
+    shift 1
+    declare -i v="$1" new_v=0
+    for new_v in "$@"; do
+        (( v > new_v )) && v="$new_v"
+    done
+    printf -v "$re" '%i' "$v"
+}
+
+function utils::max() {
+    local re="$1"
+    shift 1
+    declare -i v="$1" new_v=0
+    for new_v in "$@"; do
+        (( v < new_v )) && v="$new_v"
+    done
+    printf -v "$re" '%i' "$v"
+}
+
 function utils::shrink_lines() {
     : # TODO shrink all line width to size($1)
 }

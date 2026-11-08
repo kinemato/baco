@@ -47,17 +47,10 @@ function init::_cleanup() {
 }
 
 function init::_stream() {
-    declare -ag g_stream_stdin=()
-    g_stream_stdin_all=''
-    declare -ag g_stream_filter=( '' )
-
+    declare -ag g_stream_filter_output=( '' )
     declare -ig g_stream_is_stdin_loading=1
     [[ -t 0 ]] && g_stream_is_stdin_loading=0
-
     declare -ig g_stream_is_filter_loading=0
-    declare -ig g_stream_filter_in=0
-    declare -ig g_stream_filter_out=0
-    declare -ig g_stream_filter_pid=0
 }
 
 function init::_tty() {
@@ -81,6 +74,8 @@ function init::_escape_sequence() {
         g_esc_dec_screen_close=$(tput rmcup 2>/dev/null)
         g_esc_dec_autowrap_on=$(tput smam 2>/dev/null)
         g_esc_dec_autowrap_off=$(tput rmam 2>/dev/null)
+        g_esc_dec_show_cursor=$(tput cnorm 2>/dev/null)
+        g_esc_dec_hide_cursor=$(tput civis 2>/dev/null)
         g_esc_csi_clear_to_eol=$(tput el 2>/dev/null)
         g_esc_csi_clear_to_eos=$(tput ed 2>/dev/null)
         g_esc_csi_report_cursor_pos=$(tput u7 2>/dev/null)
@@ -101,6 +96,8 @@ function init::_escape_sequence() {
 
     g_esc_dec_autowrap_on=${g_esc_dec_autowrap_on:-$'\e[?7h'}
     g_esc_dec_autowrap_off=${g_esc_dec_autowrap_off:-$'\e[?7l'}
+    g_esc_dec_show_cursor=${g_esc_dec_show_cursor:-$'\e[?25l'}
+    g_esc_dec_hide_cursor=${g_esc_dec_hide_cursor:-$'\e[?25h'}
     g_esc_csi_clear_to_eol=${g_esc_csi_clear_to_eol:-$'\e[K'}
     g_esc_csi_clear_to_eos=${g_esc_csi_clear_to_eos:-$'\e[J'}
     g_esc_csi_report_cursor_pos=${g_esc_csi_report_cursor_pos:-$'\e[6n'}
@@ -115,13 +112,12 @@ function init::_escape_sequence() {
 
 function init::_ui() {
     g_ui_ps2='> '
+    g_ui_input=''
     g_ui_sign_picking='*'
     g_ui_sign_picked='+'
     g_ui_style_picking="$g_esc_sgr_reverse"
     g_ui_style_picked="$g_esc_sgr_bold"
-    g_ui_banner_near_by_inputline='(%s/%s)'
-    g_ui_banner_top='--- %s items above ---'
-    g_ui_banner_bottom='--- %s items below ---'
+    g_ui_banner='(%s/%s) %s'
     declare -ig g_ui_height=0
     declare -ig g_ui_width=0
     declare -ig g_ui_is_size_changed=0
@@ -151,23 +147,10 @@ function init::_keymap() {
 }
 
 function init::_default_option() {
-    g_opt_query=''
     declare -ig g_opt_is_live=0
     g_opt_replace_pattern='//*'
     g_opt_replace_command=''
     declare -ig g_opt_is_reverse=0
     declare -ig g_opt_height=0
-    declare -ag g_opt_filter=('init::_default_filter')
-}
-
-function init::_default_filter() {
-    local line
-    while IFS= read -r line; do
-        [[ "$line" == *$1* ]] \
-            && printf '%s\n' "$line"
-    done
-    [[ -n "$line" ]] \
-    && [[ "$line" == *$1* ]] \
-        && printf '%s' "$line"
-    return 0
+    declare -ag g_opt_filter=( 'utils::filter' )
 }

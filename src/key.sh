@@ -5,6 +5,8 @@ picker_key_loaded=x
 
 source "${PICKER_ROOT}/debug.sh"
 source "${PICKER_ROOT}/ui.sh"
+source "${PICKER_ROOT}/ui.editor.sh"
+source "${PICKER_ROOT}/ui.list.sh"
 source "${PICKER_ROOT}/timer.sh"
 #@META
 
@@ -29,8 +31,7 @@ function key::read_key() {
 function key::_read_esc_seq() {
     local LC_ALL=C
     local esc_key='' esc_keys=''
-    IFS= read -r -t 0.1 -N 1\
-        esc_key \
+    IFS= read -r -t 0.1 -N 1 esc_key \
         <&"$g_tty" || return 0
     esc_keys+="$esc_key"
     if [[ "$esc_key" == O ]]; then
@@ -50,41 +51,74 @@ function key::_read_esc_seq() {
 }
 
 function key::_handle_keys() {
-    ui::mv_cl 3
+    debug::log 'read keys: [%s]' "$1"
     # shellcheck disable=SC2254
     case "$1" in
-        $g_keymap_edit_input) debug::log 'g_keymap_edit_input: %s' "$1"; ui::mv_cl 3; ui::write 'edit_input' ;;&
-        $g_keymap_confirm) debug::log 'g_keymap_confirm: %s' "$1"; ui::mv_cl 3; ui::write 'confirm' ;;&
+        $g_keymap_edit_input)
+            debug::log 'g_keymap_edit_input: %s' "$1"
+            ui::list::leave
+            ui::editor::input "$1"
+            timer::invoke 1
+            ;;
+        $g_keymap_confirm)
+            debug::log 'g_keymap_confirm: %s' "$1"
+            ;;
         $g_keymap_accept)
-            ui::mv_cl 1
-            ui::write "$g_esc_csi_clear_to_eos"
+            debug::log 'g_keymap_accept: %s' "$1"
+            ui::list::leave
+            ui::editor::accept
             timer::invoke 0
             ;;
-        $g_keymap_abort) debug::log 'g_keymap_abort: %s' "$1"; ui::mv_cl 3; ui::write 'abort' ;;&
-        $g_keymap_pick_below) debug::log 'g_keymap_pick_below: %s' "$1"; ui::mv_cl 3; ui::write 'pick_below' ;;&
-        $g_keymap_pick_above) debug::log 'g_keymap_pick_above: %s' "$1"; ui::mv_cl 3; ui::write 'pick_above' ;;&
-        $g_keymap_pick_page_down) debug::log 'g_keymap_pick_page_down: %s' "$1"; ui::mv_cl 3; ui::write 'pick_page_down' ;;&
-        $g_keymap_pick_page_up) debug::log 'g_keymap_pick_page_up: %s' "$1"; ui::mv_cl 3; ui::write 'pick_page_up' ;;&
-        $g_keymap_edit_del_word) debug::log 'g_keymap_edit_del_word: %s' "$1"; ui::mv_cl 3; ui::write 'edit_del_word' ;;&
-        $g_keymap_edit_del_line) debug::log 'g_keymap_edit_del_line: %s' "$1"; ui::mv_cl 3; ui::write 'edit_del_line' ;;&
-        $g_keymap_edit_back) debug::log 'g_keymap_edit_back: %s' "$1"; ui::mv_cl 3; ui::write 'edit_back' ;;&
-        $g_keymap_edit_forward) debug::log 'g_keymap_edit_forward: %s' "$1"; ui::mv_cl 3; ui::write 'edit_forward' ;;&
-        $g_keymap_edit_home) debug::log 'g_keymap_edit_home: %s' "$1"; ui::mv_cl 3; ui::write 'edit_home' ;;&
-        $g_keymap_edit_end) debug::log 'g_keymap_edit_end: %s' "$1"; ui::mv_cl 3; ui::write 'edit_end' ;;&
-        $g_keymap_edit_backspace) debug::log 'g_keymap_edit_backspace: %s' "$1"; ui::mv_cl 3; ui::write 'edit_backspace' ;;&
-        $g_keymap_edit_delete) debug::log 'g_keymap_edit_delete: %s' "$1"; ui::mv_cl 3; ui::write 'edit_delete' ;;&
-        $g_keymap_multi_toggle) debug::log 'g_keymap_multi_toggle: %s' "$1"; ui::mv_cl 3; ui::write 'multi_toggle' ;;&
-        '') ;;
-        *)
-            ui::mv_cl 1
-            ui::write "--- top ---"
-            ui::mv_cl 2
-            ui::write "key: [$(printf '%q' "$1")]"
-            ui::mv_cl $(( g_ui_height - 1 ))
-            ui::write "key: [$(printf '%q' "$1")]"
-            ui::mv_cl "$g_ui_height"
-            ui::write "--- bottom ---"
-            debug::log 'read key: [%s]' "$1"
+        $g_keymap_abort)
+            ui::list::leave
+            ui::editor::abort
+            debug::log 'g_keymap_abort: %s' "$1"
             ;;
+        $g_keymap_pick_below)
+            ui::list::pick_below
+            debug::log 'g_keymap_pick_below: %s' "$1"
+            ;;
+        $g_keymap_pick_above)
+            ui::list::pick_above
+            debug::log 'g_keymap_pick_above: %s' "$1"
+            ;;
+        $g_keymap_pick_page_down)
+            debug::log 'g_keymap_pick_page_down: %s' "$1"
+            ;;
+        $g_keymap_pick_page_up)
+            debug::log 'g_keymap_pick_page_up: %s' "$1"
+            ;;
+        $g_keymap_edit_del_word)
+            debug::log 'g_keymap_edit_del_word: %s' "$1"
+            ;;
+        $g_keymap_edit_del_line)
+            debug::log 'g_keymap_edit_del_line: %s' "$1"
+            ;;
+        $g_keymap_edit_back)
+            debug::log 'g_keymap_edit_back: %s' "$1"
+            ;;
+        $g_keymap_edit_forward)
+            debug::log 'g_keymap_edit_forward: %s' "$1"
+            ;;
+        $g_keymap_edit_home)
+            debug::log 'g_keymap_edit_home: %s' "$1"
+            ;;
+        $g_keymap_edit_end)
+            debug::log 'g_keymap_edit_end: %s' "$1"
+            ;;
+        $g_keymap_edit_backspace)
+            debug::log 'g_keymap_edit_backspace: %s' "$1"
+            ui::editor::backspace
+            timer::invoke 1
+            ;;
+        $g_keymap_edit_delete)
+            debug::log 'g_keymap_edit_delete: %s' "$1"
+            ;;
+        $g_keymap_multi_toggle)
+            ui::list::toggle
+            debug::log 'g_keymap_multi_toggle: %s' "$1"
+            ;;
+        '') ;;
+        *) ;;
     esac
 }
