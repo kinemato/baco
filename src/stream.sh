@@ -97,6 +97,7 @@ function stream::_tidy_filter_block() {
 function stream::run_filter() {
     debug::log 'stream::run_filter start'
     stream::stop_filter
+    g_callback_before_exit=( 'stream::stop_filter' )
     set -m
     coproc _stream_filter_proc { stream::_filter_proc; }
     set +m
@@ -123,7 +124,8 @@ function stream::stop_filter() {
         && [[ -v _stream_filter_proc ]]; then
         exec {_stream_filter_in}>&-
         _stream_filter_in=0
-        kill -- "-$_stream_filter_pid"
+        kill -0 -- "-$_stream_filter_pid" 2>/dev/null \
+            && kill -- "-$_stream_filter_pid"
         wait "$_stream_filter_pid"
     fi
 

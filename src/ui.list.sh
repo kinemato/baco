@@ -78,7 +78,7 @@ function ui::list::toggle() {
         fi
     else
         utils::reverse "_ui_list_picked[$picking_index]"
-        if (( "$_ui_list_picked[$picking_index]" )); then
+        if (( "${_ui_list_picked[$picking_index]}" )); then
             (( _ui_list_picker_count++ ))
         else
             (( _ui_list_picker_count-- ))

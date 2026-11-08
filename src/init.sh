@@ -39,6 +39,7 @@ function init::_trap() {
 function init::_cleanup() {
     debug::log 'start init::_cleanup'
     trap - EXIT
+    "${g_callback_before_exit[@]}"
     [[ -n $g_tty ]] || return 0
     ui::close
     [[ -n $_init_stty_backup ]] \
@@ -159,4 +160,5 @@ function init::_default_option() {
 
 function init::_callback() {
     declare -ag g_callback_filter_loaded=()
+    declare -ag g_callback_before_exit=()
 }
