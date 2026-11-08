@@ -59,8 +59,8 @@ function ui::list::pick_above() {
 function ui::list::toggle() {
     declare -i picking_index=$(( g_ui_list_picking_pos - 1 ))
     declare -i filter_output_size=0
-    declare -i i=0
     ui::list::get_filter_output_size filter_output_size
+    declare -i i=0
     (( filter_output_size == 0 )) && return 0
     if (( picking_index < 0 )); then
         if (( _ui_list_picker_count < filter_output_size )); then # select all
@@ -70,10 +70,7 @@ function ui::list::toggle() {
             _ui_list_picker_count="$filter_output_size"
             ui::list::refresh
         else # unselect all
-            for (( i = 0; i < filter_output_size; i++ )); do
-                _ui_list_picked[$i]=0
-            done
-            _ui_list_picker_count=0
+            ui::list::clear_picked
             ui::list::refresh
         fi
     else
@@ -85,6 +82,13 @@ function ui::list::toggle() {
         fi
         ui::list::refresh_line "$g_ui_list_picking_pos"
     fi
+}
+
+function ui::list::clear_picked() {
+    for i in "${!_ui_list_picked[@]}"; do
+        _ui_list_picked[$i]=0
+    done
+    _ui_list_picker_count=0
 }
 
 function ui::list::refresh_line() {

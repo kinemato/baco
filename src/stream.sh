@@ -125,8 +125,9 @@ function stream::stop_filter() {
         && [[ -v _stream_filter_proc ]]; then
         exec {_stream_filter_in}>&-
         _stream_filter_in=0
-        kill -0 -- "-$_stream_filter_pid" 2>/dev/null \
-            && kill -- "-$_stream_filter_pid"
+        # Sometimes the process dies as soon as the pipe is closed,
+        # which will cause an error here.
+        kill -- "-$_stream_filter_pid" 2>/dev/null
         wait "$_stream_filter_pid"
     fi
 
@@ -140,6 +141,7 @@ function stream::_filter_proc() {
     declare -i read_status=0
     if (( g_stream_is_stdin_loading )); then
         debug::log 'stream::_filter_proc: filter by 1'
+        IFS=' '; debug::log 'stream::_filter_proc: filter cmd: [%s]' "${g_opt_filter[*]} $g_ui_input"; IFS=''
         # debug::log 'stream::_filter_proc: stdin:\n%s' "${_stream_stdin[*]}"
         {
             printf '%s' "${_stream_stdin[*]}"

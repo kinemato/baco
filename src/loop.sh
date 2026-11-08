@@ -35,6 +35,7 @@ function loop::start() {
 function loop::_timer_handle() {
     debug::log 'loop _timer_handle'
     ui::list::leave
+    ui::list::clear_picked
     g_callback_filter_loaded=( 'ui::banner::show_message' '' )
     stream::run_filter
     ui::banner::show_message 'loading...'

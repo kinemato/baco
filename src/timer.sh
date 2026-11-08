@@ -18,12 +18,13 @@ function timer::invoke() {
     _timer_delay="$1"
     _timer_is_invoked=0
     SECONDS=0
+    debug::log 'timer::invoke second: %s' "$SECONDS"
 }
 
 function timer::trigger() {
     (( _timer_is_invoked )) && return 0
     (( "$SECONDS" < "$_timer_delay" )) && return 0
-    debug::log 'second: %s' "$SECONDS"
+    debug::log 'timer::trigger second: %s' "$SECONDS"
     "${_timer_cmd[@]}"
     _timer_is_invoked=1
 }
