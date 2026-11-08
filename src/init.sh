@@ -98,8 +98,8 @@ function init::_escape_sequence() {
 
     g_esc_dec_autowrap_on=${g_esc_dec_autowrap_on:-$'\e[?7h'}
     g_esc_dec_autowrap_off=${g_esc_dec_autowrap_off:-$'\e[?7l'}
-    g_esc_dec_show_cursor=${g_esc_dec_show_cursor:-$'\e[?25l'}
-    g_esc_dec_hide_cursor=${g_esc_dec_hide_cursor:-$'\e[?25h'}
+    g_esc_dec_show_cursor=${g_esc_dec_show_cursor:-$'\e[?25h'}
+    g_esc_dec_hide_cursor=${g_esc_dec_hide_cursor:-$'\e[?25l'}
     g_esc_csi_clear_to_eol=${g_esc_csi_clear_to_eol:-$'\e[K'}
     g_esc_csi_clear_to_eos=${g_esc_csi_clear_to_eos:-$'\e[J'}
     g_esc_csi_report_cursor_pos=${g_esc_csi_report_cursor_pos:-$'\e[6n'}
