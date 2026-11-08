@@ -69,17 +69,21 @@ function key::_handle_keys() {
             timer::invoke 0
             ;;
         $g_keymap_abort)
-            ui::list::leave
-            ui::editor::abort
             debug::log 'g_keymap_abort: %s' "$1"
+            if (( g_ui_list_picking_pos == 0 )); then
+                exit 0
+            else
+                ui::list::leave
+                ui::editor::abort
+            fi
             ;;
         $g_keymap_pick_below)
-            ui::list::pick_below
             debug::log 'g_keymap_pick_below: %s' "$1"
+            ui::list::pick_below
             ;;
         $g_keymap_pick_above)
-            ui::list::pick_above
             debug::log 'g_keymap_pick_above: %s' "$1"
+            ui::list::pick_above
             ;;
         $g_keymap_pick_page_down)
             debug::log 'g_keymap_pick_page_down: %s' "$1"
@@ -114,8 +118,8 @@ function key::_handle_keys() {
             debug::log 'g_keymap_edit_delete: %s' "$1"
             ;;
         $g_keymap_multi_toggle)
-            ui::list::toggle
             debug::log 'g_keymap_multi_toggle: %s' "$1"
+            ui::list::toggle
             ;;
         '') ;;
         *) ;;
