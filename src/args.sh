@@ -22,6 +22,9 @@ function args::read() {
                 _args_option_index+=1
                 break
                 ;;
+            --*=*)
+                args::_read_long_options_with_arg "${arg#--}"
+                ;;
             --*)
                 args::_read_long_options '' "${arg#--}"
                 ;;
@@ -59,38 +62,63 @@ function args::_read_short_options() {
     done
 }
 
+function args::_read_long_options_with_arg() {
+    local opt="${1%%=*}" arg="${1#*=}"
+    args::_read_long_options '' "$opt" "$arg"
+}
+
 function args::_read_long_options() {
-    local opt_short="$1" opt_long="$2"
+    local opt_short="$1" opt_long="$2" arg="$3"
     local opt_name="${opt_short:-$opt_long}"
     case "$opt_long" in
         query)
-            args::_get_opt_arg "$opt_name" 1
-            g_ui_input="${_args_all[_args_option_index]}"
+            if [[ -n "$arg" ]]; then
+                g_ui_input="$arg"
+            else
+                args::_get_opt_arg "$opt_name" 1
+                g_ui_input="${_args_all[_args_option_index]}"
+            fi
             ;;
         live)
             g_opt_is_live=1
             ;;
         replace-pattern)
-            args::_get_opt_arg "$opt_name" 1
-            g_opt_replace_command=''
-            g_opt_replace_pattern="${_args_all[_args_option_index]}"
+            if [[ -n "$arg" ]]; then
+                g_opt_replace_command=''
+                g_opt_replace_pattern="$arg"
+            else
+                args::_get_opt_arg "$opt_name" 1
+                g_opt_replace_command=''
+                g_opt_replace_pattern="${_args_all[_args_option_index]}"
+            fi
             ;;
         replace-command)
-            args::_get_opt_arg "$opt_name" 1
-            g_opt_replace_command="${_args_all[_args_option_index]}"
-            g_opt_replace_pattern=''
+            if [[ -n "$arg" ]]; then
+                g_opt_replace_command="$arg"
+                g_opt_replace_pattern=''
+            else
+                args::_get_opt_arg "$opt_name" 1
+                g_opt_replace_command="${_args_all[_args_option_index]}"
+                g_opt_replace_pattern=''
+            fi
             ;;
         reverse) # long option only
-            g_opt_is_reverse=1
+            utils::reverse g_opt_is_reverse
             ;;
         height) # long option only
-            args::_get_opt_arg "$opt_name" 1
+            local h=''
+            if [[ -n "$arg" ]]; then
+                h="$arg"
+            else
+                args::_get_opt_arg "$opt_name" 1
+                h="${_args_all[_args_option_index]}"
+            fi
             # prevent from expression injection
-            utils::is_positive_integer "${_args_all[_args_option_index]}" \
+            utils::is_positive_integer "$h" \
                 || utils::die \
                     'wrong option -- %s: %s is not a number' \
-                    "$opt_name" "${_args_all[_args_option_index]}"
-            g_opt_height="${_args_all[_args_option_index]}"
+                    "$opt_name" "$h"
+            g_opt_height="$h"
             ;;
         *)
             utils::die 'unknown option -- %s' "$opt_name"

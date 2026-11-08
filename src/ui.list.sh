@@ -89,12 +89,12 @@ function ui::list::toggle() {
 
 function ui::list::refresh_line() {
     declare -i pos="$1"
-    declare -i visual_pos=$(( pos - _ui_list_data_index ))
+    declare -i index=$(( pos - 1 ))
+    declare -i visual_pos=$(( index - _ui_list_data_index + _ui_list_pos ))
     if (( visual_pos < 1 )) || (( visual_pos > _ui_list_height )); then
         ui::list::refresh
         return 0
     fi
-    declare -i index=$(( pos - 1 ))
     ui::list::_write_line "$visual_pos" "$index"
 }
 

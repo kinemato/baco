@@ -61,6 +61,7 @@ function stream::read_filter_block() {
         # quickly write data to the filter.
         if (( _stream_filter_in )); then
             # [[ -n  "$_stream_stdin_block" ]] && debug::log 'stream::read_filter_block: _stream_stdin_block:\n%s' "$_stream_stdin_block"
+            debug::log 'stream::read_filter_block: write into filter_in'
             trap '' PIPE
             printf '%s' "$_stream_stdin_block" \
                 1>&"$_stream_filter_in" \
