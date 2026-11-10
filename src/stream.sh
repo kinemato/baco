@@ -47,10 +47,6 @@ function stream::read_filter_block() {
             read_status="$?"
         fi
     else
-        # If the number of characters happens to be an integer multiple of
-        # 2048, it will never be possible to determine whether the reading is
-        # complete by using read -t 0. Therefore, after reading stdin, use a
-        # waiting time of 0.01 to read the output of the filter.
         debug::log 'stream::read_filter_block: read when stdin loaded'
         IFS= read -r -d '' -t 0.01 filter_block \
             <&"$_stream_filter_out"
@@ -86,13 +82,11 @@ function stream::_tidy_filter_block() {
     [[ -n "$1" ]] || return 0
     local block="$1"
     declare -i last_index=$(( "${#g_stream_filter_output[@]}" - 1 ))
-    while [[ "$block" == *$'\n'* ]]; do
-        g_stream_filter_output[last_index]+="${block%%$'\n'*}"
-        g_stream_filter_output+=( '' )
-        (( last_index++ ))
-        block="${block#*$'\n'}"
-    done
-    g_stream_filter_output[last_index]+="$block"
+    local last_line="${g_stream_filter_output[last_index]}"
+    unset g_stream_filter_output[last_index]
+    declare -a lines=()
+    mapfile -t lines <<<"${last_line}${block}"
+    g_stream_filter_output+=( "${lines[@]}" )
 }
 
 function stream::run_filter() {
@@ -119,12 +113,17 @@ function stream::stop_filter() {
     debug::log 'stream stop_filter'
     g_stream_is_filter_loading=0
     _stream_stdin_block=''
-    # Although it's basically impossible to reach 0 here,
-    # but I might not be able to sleep at night without this judgment.
-    if (( _stream_filter_pid )) \
-        && [[ -v _stream_filter_proc ]]; then
+    if (( _stream_filter_out ));then
+        exec {_stream_filter_out}<&-
+        _stream_filter_out=0
+    fi
+    if (( _stream_filter_in )); then
         exec {_stream_filter_in}>&-
         _stream_filter_in=0
+    fi
+    # Although it's basically impossible to reach 0 here,
+    # but I might not be able to sleep at night without this judgment.
+    if (( _stream_filter_pid )); then
         # Sometimes the process dies as soon as the pipe is closed,
         # which will cause an error here.
         kill -- "-$_stream_filter_pid" 2>/dev/null

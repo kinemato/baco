@@ -58,7 +58,7 @@ function key::_handle_keys() {
         $g_keymap_edit_input)
             debug::log 'g_keymap_edit_input: %s' "$1"
             ui::editor::input "$1"
-            timer::invoke 1
+            timer::invoke refresh_filter 25
             ;;
         $g_keymap_confirm)
             debug::log 'g_keymap_confirm: %s' "$1"
@@ -66,12 +66,12 @@ function key::_handle_keys() {
         $g_keymap_accept)
             debug::log 'g_keymap_accept: %s' "$1"
             ui::editor::accept
-            timer::invoke 0
+            timer::invoke refresh_filter 0
             ;;
         $g_keymap_abort)
             debug::log 'g_keymap_abort: %s' "$1"
             if (( g_ui_list_picking_pos == 0 )); then
-                exit 0
+                exit 130
             else
                 ui::list::leave
                 ui::editor::abort
@@ -112,7 +112,7 @@ function key::_handle_keys() {
         $g_keymap_edit_backspace)
             debug::log 'g_keymap_edit_backspace: %s' "$1"
             ui::editor::backspace
-            timer::invoke 1
+            timer::invoke refresh_filter 25
             ;;
         $g_keymap_edit_delete)
             debug::log 'g_keymap_edit_delete: %s' "$1"

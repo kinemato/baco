@@ -14,7 +14,7 @@ declare -i _ui_banner_last_picking_pos=0
 _ui_banner_msg=''
 
 function ui::banner::init() {
-    if (( g_opt_is_reverse )); then
+    if (( g_opt_is_top_to_bottom )); then
         _ui_banner_pos=2
     else
         _ui_banner_pos=$(( g_ui_height - 1 ))

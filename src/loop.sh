@@ -13,15 +13,13 @@ source "${PICKER_ROOT}/ui.editor.sh"
 source "${PICKER_ROOT}/timer.sh"
 #@META
 
-declare -i _loop_timer_live=0
-
 function loop::start() {
     ui::list::init
     ui::banner::init
     ui::editor::init
     ui::editor::accept
-    timer::regist 'loop::_timer_handle'
-    timer::invoke 0
+    timer::regist refresh_filter 'loop::_timer_handle_refresh_filter'
+    timer::invoke refresh_filter 0
     while :; do
         loop::_task_trigger_timer
         loop::_task_refresh_size
@@ -32,7 +30,7 @@ function loop::start() {
     done
 }
 
-function loop::_timer_handle() {
+function loop::_timer_handle_refresh_filter() {
     debug::log 'loop _timer_handle'
     ui::list::leave
     ui::list::clear_picked

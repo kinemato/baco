@@ -16,9 +16,10 @@ declare -i _ui_list_data_index=0
 declare -i g_ui_list_picking_pos=0
 declare -A _ui_list_picked=()
 declare -i _ui_list_picker_count=0
+_ui_list_last_last_line=''
 
 function ui::list::init() {
-    if (( g_opt_is_reverse )); then
+    if (( g_opt_is_top_to_bottom )); then
         _ui_list_pos=3
     else
         _ui_list_pos=1
@@ -34,7 +35,7 @@ function ui::list::leave() {
 }
 
 function ui::list::pick_below() {
-    if ! (( g_opt_is_reverse )) && [[ -z "$1" ]]; then
+    if ! (( g_opt_is_top_to_bottom )) && [[ -z "$1" ]]; then
         ui::list::pick_above do_not_back
         return 0
     fi
@@ -49,7 +50,7 @@ function ui::list::pick_below() {
 }
 
 function ui::list::pick_above() {
-    if ! (( g_opt_is_reverse )) && [[ -z "$1" ]]; then
+    if ! (( g_opt_is_top_to_bottom )) && [[ -z "$1" ]]; then
         ui::list::pick_below do_not_back
         return 0
     fi
@@ -93,8 +94,9 @@ function ui::list::toggle() {
 }
 
 function ui::list::clear_picked() {
-    for i in "${!_ui_list_picked[@]}"; do
-        _ui_list_picked[$i]=0
+    local key=''
+    for key in "${!_ui_list_picked[@]}"; do
+        _ui_list_picked[$key]=0
     done
     _ui_list_picker_count=0
 }
@@ -133,14 +135,12 @@ function ui::list::refresh() {
     utils::min _ui_list_visual_height \
         "$_ui_list_height" \
         $(( filter_output_size - _ui_list_data_index ))
+    _ui_list_last_last_line="${g_stream_filter_output[filter_output_size - 1]}"
 
-    for (( i = 0; i < _ui_list_visual_height; i++ )); do
+    for (( i = 0; i < _ui_list_height; i++ )); do
         draw_i=$(( i ))
         data_i=$(( _ui_list_data_index + i ))
         ui::list::_write_line "$draw_i" "$data_i"
-    done
-    for (( i = _ui_list_visual_height; i < _ui_list_height; i++ )); do
-        ui::mv_cl $(( _ui_list_pos + i ))
     done
 }
 
@@ -148,10 +148,12 @@ function ui::list::lazy_refresh() {
     declare -i height=0
     declare -i filter_output_size=0
     ui::list::get_filter_output_size filter_output_size
-    utils::min height \
-        "$_ui_list_height" \
-        $(( filter_output_size - _ui_list_data_index ))
-    if (( height != _ui_list_visual_height )); then
+    declare -i data_height=$(( filter_output_size - _ui_list_data_index ))
+    utils::min height "$_ui_list_height" "$data_height"
+    last_line="${g_stream_filter_output[filter_output_size - 1]}"
+    if (( height != _ui_list_visual_height )) \
+        || [[ "$last_line" != "$_ui_list_last_last_line" \
+            && "$data_height" -le "$_ui_list_height" ]]; then
         ui::list::refresh
     fi
 }
@@ -175,7 +177,7 @@ function ui::list::_write_line() {
     else
         sign_picked=' '
     fi
-    if (( g_opt_is_reverse )); then
+    if (( g_opt_is_top_to_bottom )); then
         draw_i=$(( draw_i + _ui_list_pos ))
     else
         draw_i=$(( _ui_list_height - draw_i ))

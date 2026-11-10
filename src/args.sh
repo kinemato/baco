@@ -103,7 +103,7 @@ function args::_read_long_options() {
             fi
             ;;
         reverse) # long option only
-            utils::reverse g_opt_is_reverse
+            utils::reverse g_opt_is_top_to_bottom
             ;;
         height) # long option only
             local h=''
@@ -114,9 +114,9 @@ function args::_read_long_options() {
                 h="${_args_all[_args_option_index]}"
             fi
             # prevent from expression injection
-            utils::is_positive_integer "$h" \
+            utils::is_zero_or_positive_integer "$h" \
                 || utils::die \
-                    'wrong option -- %s: %s is not a number' \
+                    'wrong option -- %s: %s is not 0 or a positive integer' \
                     "$opt_name" "$h"
             g_opt_height="$h"
             ;;

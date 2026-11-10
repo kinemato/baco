@@ -12,7 +12,7 @@ declare -i _ui_editor_pos=0
 declare -i _ui_editor_width=0
 
 function ui::editor::init() {
-    if (( g_opt_is_reverse )); then
+    if (( g_opt_is_top_to_bottom )); then
         _ui_editor_pos=1
     else
         _ui_editor_pos=g_ui_height

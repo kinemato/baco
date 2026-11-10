@@ -14,7 +14,7 @@ function utils::die() {
     exit 1
 }
 
-function utils::is_positive_integer() {
+function utils::is_zero_or_positive_integer() {
     [[ $1 =~ ^[0-9]+$ ]]
 }
 
@@ -31,23 +31,25 @@ function utils::filter() {
 }
 
 function utils::min() {
-    local re="$1"
+    local l_utils_min_re="$1"
     shift 1
-    declare -i v="$1" new_v=0
-    for new_v in "$@"; do
-        (( v > new_v )) && v="$new_v"
+    declare -i l_utils_min_v="$1" l_utils_min_new_v=0
+    for l_utils_min_new_v in "$@"; do
+        (( l_utils_min_v > l_utils_min_new_v )) \
+            && l_utils_min_v="$l_utils_min_new_v"
     done
-    printf -v "$re" '%i' "$v"
+    printf -v "$l_utils_min_re" '%i' "$l_utils_min_v"
 }
 
 function utils::max() {
-    local re="$1"
+    local l_utils_max_re="$1"
     shift 1
-    declare -i v="$1" new_v=0
-    for new_v in "$@"; do
-        (( v < new_v )) && v="$new_v"
+    declare -i l_utils_max_v="$1" l_utils_max_new_v=0
+    for l_utils_max_new_v in "$@"; do
+        (( l_utils_max_v < l_utils_max_new_v )) \
+            && l_utils_max_v="$l_utils_max_new_v"
     done
-    printf -v "$re" '%i' "$v"
+    printf -v "$l_utils_max_re" '%i' "$l_utils_max_v"
 }
 
 function utils::reverse() {

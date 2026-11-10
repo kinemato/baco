@@ -68,7 +68,13 @@ function ui::open() {
     IFS= read -r -d R -t 0.5 reply <&"$g_tty"
     reply=${reply##*"${g_esc}["}
     g_ui_base_row="${reply%%;*}"
-    g_ui_base_col=0
+    g_ui_base_col="${reply##*;}"
+    if (( g_ui_base_col == 1 )); then
+        (( g_ui_base_row-- ))
+        g_ui_base_col=0
+    else
+        g_ui_base_col=0
+    fi
 
     ui::overwrite ""
     (( g_opt_height )) \
@@ -94,6 +100,7 @@ function ui::close() {
     (( g_opt_height )) \
         || ui::write "$g_esc_dec_screen_close"
     ui::write "$g_esc_dec_autowrap_on"
+    _ui_is_opened=0
     ui::draw
 }
 
