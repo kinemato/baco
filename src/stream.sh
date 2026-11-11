@@ -9,6 +9,8 @@ source "${PICKER_ROOT}/utils.sh"
 
 declare -a _stream_stdin=()
 _stream_stdin_all=''
+declare -i _stream_stdin_all_size=0
+declare -i _stream_stdin_estimate=0
 _stream_stdin_block=''
 declare -i _stream_filter_in=0
 declare -i _stream_filter_out=0
@@ -25,8 +27,10 @@ function stream::read_stdin_block() {
     local IFS=''
     read -r -d '' -t 0.01 _stream_stdin_block
     read_status="$?"
-    [[ -n "$_stream_stdin_block" ]] \
-        && _stream_stdin+=( "$_stream_stdin_block" )
+    if [[ -n "$_stream_stdin_block" ]]; then
+        _stream_stdin+=( "$_stream_stdin_block" )
+        _stream_stdin_all_size+="${#_stream_stdin_block}"
+    fi
     if (( read_status == 1 )); then # EOF
         g_stream_is_stdin_loading=0
         _stream_stdin_all="${_stream_stdin[*]}"
@@ -55,21 +59,25 @@ function stream::read_filter_block() {
     if ! read -t 0 <&"$_stream_filter_out"; then # filter out clear
         # While the output pipe of the filter is empty,
         # quickly write data to the filter.
-        if (( _stream_filter_in )); then
-            # [[ -n  "$_stream_stdin_block" ]] && debug::log 'stream::read_filter_block: _stream_stdin_block:\n%s' "$_stream_stdin_block"
-            debug::log 'stream::read_filter_block: write into filter_in'
-            trap '' PIPE
-            printf '%s' "$_stream_stdin_block" \
-                1>&"$_stream_filter_in" \
-                2>/dev/null
-            trap - PIPE
-            _stream_stdin_block=''
-            debug::log 'stream::read_filter_block: g_stream_is_stdin_loading: %s' "$g_stream_is_stdin_loading"
-            if ! (( g_stream_is_stdin_loading )); then
-                debug::log 'stream::read_filter_block: close filter in: %i' "$_stream_filter_in"
-                exec {_stream_filter_in}>&-
-                _stream_filter_in=0
+        if (( _stream_stdin_estimate <= 0 )); then
+            if (( _stream_filter_in )); then
+                # [[ -n  "$_stream_stdin_block" ]] && debug::log 'stream::read_filter_block: _stream_stdin_block:\n%s' "$_stream_stdin_block"
+                debug::log 'stream::read_filter_block: write into filter_in'
+                trap '' PIPE
+                printf '%s' "$_stream_stdin_block" \
+                    1>&"$_stream_filter_in" \
+                    2>/dev/null
+                trap - PIPE
+                _stream_stdin_block=''
+                debug::log 'stream::read_filter_block: g_stream_is_stdin_loading: %s' "$g_stream_is_stdin_loading"
+                if ! (( g_stream_is_stdin_loading )); then
+                    debug::log 'stream::read_filter_block: close filter in: %i' "$_stream_filter_in"
+                    exec {_stream_filter_in}>&-
+                    _stream_filter_in=0
+                fi
             fi
+        else
+            _stream_stdin_estimate=$(( _stream_stdin_estimate - "${#_stream_stdin_block}" ))
         fi
     fi
     stream::_tidy_filter_block "$filter_block"
@@ -106,6 +114,7 @@ function stream::run_filter() {
     _stream_filter_pid="$_stream_filter_proc_PID"
     g_stream_filter_output=( '' )
     g_stream_is_filter_loading=1
+    _stream_stdin_estimate=_stream_stdin_all_size
     debug::log 'stream::run_filter end'
 }
 
@@ -121,13 +130,12 @@ function stream::stop_filter() {
         exec {_stream_filter_in}>&-
         _stream_filter_in=0
     fi
-    # Although it's basically impossible to reach 0 here,
-    # but I might not be able to sleep at night without this judgment.
     if (( _stream_filter_pid )); then
         # Sometimes the process dies as soon as the pipe is closed,
         # which will cause an error here.
         kill -- "-$_stream_filter_pid" 2>/dev/null
         wait "$_stream_filter_pid"
+        _stream_filter_pid=0
     fi
 
     "${g_callback_filter_loaded[@]}"
@@ -152,11 +160,11 @@ function stream::_filter_proc() {
                 (( read_status == 1 )) && break
             done
             debug::log 'stream::_filter_proc: stdin EOF'
-        } | "${g_opt_filter[@]}" "$g_ui_input" 2>&1
+        } | "${g_opt_filter[@]}" "$g_ui_input"
     else
         debug::log 'stream::_filter_proc: filter by 2'
         printf '%s' "$_stream_stdin_all" \
-            | "${g_opt_filter[@]}" "$g_ui_input" 2>&1
+            | "${g_opt_filter[@]}" "$g_ui_input"
     fi
     debug::log 'stream::_filter_proc end'
 }

@@ -150,7 +150,7 @@ function ui::list::lazy_refresh() {
     ui::list::get_filter_output_size filter_output_size
     declare -i data_height=$(( filter_output_size - _ui_list_data_index ))
     utils::min height "$_ui_list_height" "$data_height"
-    last_line="${g_stream_filter_output[filter_output_size - 1]}"
+    local last_line="${g_stream_filter_output[filter_output_size - 1]}"
     if (( height != _ui_list_visual_height )) \
         || [[ "$last_line" != "$_ui_list_last_last_line" \
             && "$data_height" -le "$_ui_list_height" ]]; then

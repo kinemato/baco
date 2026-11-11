@@ -53,8 +53,8 @@ function utils::max() {
 }
 
 function utils::reverse() {
-    declare -i v="${!1}"
-    if (( v )); then
+    declare -i l_utils_reverse_v="${!1}"
+    if (( l_utils_reverse_v )); then
         printf -v "$1" '%i' '0'
     else
         printf -v "$1" '%i' '1'

@@ -11,6 +11,7 @@ source "${PICKER_ROOT}/ui.list.sh"
 declare -i _ui_banner_pos=0
 declare -i _ui_banner_last_size=0
 declare -i _ui_banner_last_picking_pos=0
+declare -i _ui_banner_is_size_change=0
 _ui_banner_msg=''
 
 function ui::banner::init() {
@@ -19,6 +20,7 @@ function ui::banner::init() {
     else
         _ui_banner_pos=$(( g_ui_height - 1 ))
     fi
+    _ui_banner_is_size_change=1
 }
 
 function ui::banner::show_message(){
@@ -37,13 +39,15 @@ function ui::banner::refresh() {
         "$_ui_banner_msg"
     _ui_banner_last_picking_pos="$g_ui_list_picking_pos"
     _ui_banner_last_size="$filter_output_size"
+    _ui_banner_is_size_change=0
 }
 
 function ui::banner::lazy_refresh() {
     declare -i filter_output_size=0
     ui::list::get_filter_output_size filter_output_size
     if (( _ui_banner_last_picking_pos != g_ui_list_picking_pos )) \
-        || (( _ui_banner_last_size != filter_output_size )); then
+        || (( _ui_banner_last_size != filter_output_size )) \
+        || (( _ui_banner_is_size_change )); then
         ui::banner::refresh
     fi
 }

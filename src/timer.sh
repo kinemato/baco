@@ -10,13 +10,13 @@ declare -A _timer_cmds=()
 declare -A _timer_delays=()
 declare -A _timer_is_invokeds=()
 
-function timer::regist() {
+function timer::register() {
     _timer_cmds["$1"]="$2"
     _timer_delays["$1"]=0
     _timer_is_invokeds["$1"]=1
 }
 
-function timer::unregist() {
+function timer::unregister() {
     unset "_timer_cmds[$1]"
     unset "_timer_delays[$1]"
     unset "_timer_is_invokeds[$1]"

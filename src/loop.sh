@@ -18,7 +18,7 @@ function loop::start() {
     ui::banner::init
     ui::editor::init
     ui::editor::accept
-    timer::regist refresh_filter 'loop::_timer_handle_refresh_filter'
+    timer::register refresh_filter 'loop::_timer_handle_refresh_filter'
     timer::invoke refresh_filter 0
     while :; do
         loop::_task_trigger_timer
