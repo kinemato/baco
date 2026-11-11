@@ -119,13 +119,14 @@ function init::_ui() {
     g_ui_sign_picked='+'
     g_ui_style_picking="$g_esc_sgr_reverse"
     g_ui_style_picked="$g_esc_sgr_bold"
-    g_ui_banner='(%s/%s) %s'
+    g_ui_banner='  (%s/%s) %s'
     declare -ig g_ui_height=0
     declare -ig g_ui_width=0
     declare -ig g_ui_is_size_changed=0
     declare -ig g_ui_base_row=0
     declare -ig g_ui_base_col=0
     declare -ig g_ui_list_picking_pos=0
+    declare -ig g_ui_list_is_tail_mode=0
 }
 
 function init::_keymap() {
@@ -147,6 +148,7 @@ function init::_keymap() {
     g_keymap_edit_backspace=$'@(\x7f|\cH)'
     g_keymap_edit_delete=$'@(\cD|\e\[3~)'
     g_keymap_multi_toggle=$'@(\cX)'
+    g_keymap_list_tail_mode=$'@(\cT)'
 }
 
 function init::_default_option() {

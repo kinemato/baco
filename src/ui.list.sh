@@ -39,14 +39,14 @@ function ui::list::pick_below() {
         ui::list::pick_above do_not_back
         return 0
     fi
-    declare -i last_pos="$g_ui_list_picking_pos"
+    g_ui_list_is_tail_mode=0
+    declare -i pos="$g_ui_list_picking_pos"
     declare -i filter_output_size=0
     ui::list::get_filter_output_size filter_output_size
     (( filter_output_size == 0 )) && return 0
-    g_ui_list_picking_pos=$(( g_ui_list_picking_pos % filter_output_size ))
-    (( g_ui_list_picking_pos++ ))
-    ui::list::refresh_line "$last_pos"
-    ui::list::refresh_line "$g_ui_list_picking_pos"
+    pos=$(( pos % filter_output_size ))
+    (( pos++ ))
+    ui::list::pick_to "$pos"
 }
 
 function ui::list::pick_above() {
@@ -54,13 +54,20 @@ function ui::list::pick_above() {
         ui::list::pick_below do_not_back
         return 0
     fi
-    declare -i last_pos="$g_ui_list_picking_pos"
+    g_ui_list_is_tail_mode=0
+    declare -i pos="$g_ui_list_picking_pos"
     declare -i filter_output_size=0
     ui::list::get_filter_output_size filter_output_size
     (( filter_output_size == 0 )) && return 0
-    (( g_ui_list_picking_pos-- ))
-    (( g_ui_list_picking_pos <= 0 )) \
-        && g_ui_list_picking_pos="$filter_output_size"
+    (( pos-- ))
+    (( pos <= 0 )) \
+        && pos="$filter_output_size"
+    ui::list::pick_to "$pos"
+}
+
+function ui::list::pick_to() {
+    declare -i last_pos="$g_ui_list_picking_pos"
+    g_ui_list_picking_pos="$1"
     ui::list::refresh_line "$last_pos"
     ui::list::refresh_line "$g_ui_list_picking_pos"
 }
@@ -151,6 +158,10 @@ function ui::list::lazy_refresh() {
     declare -i data_height=$(( filter_output_size - _ui_list_data_index ))
     utils::min height "$_ui_list_height" "$data_height"
     local last_line="${g_stream_filter_output[filter_output_size - 1]}"
+    if (( g_ui_list_is_tail_mode )) \
+        && (( g_ui_list_picking_pos != filter_output_size )); then
+        ui::list::pick_to "$filter_output_size"
+    fi
     if (( height != _ui_list_visual_height )) \
         || [[ "$last_line" != "$_ui_list_last_last_line" \
             && "$data_height" -le "$_ui_list_height" ]]; then

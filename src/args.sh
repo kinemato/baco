@@ -39,6 +39,7 @@ function args::read() {
         && g_opt_filter=("$@") || :
 
     debug::log 'g_ui_input: %s' "$g_ui_input"
+    debug::log 'g_ui_list_is_tail_mode: %s' "$g_ui_list_is_tail_mode"
     debug::log 'g_opt_is_live: %s' "$g_opt_is_live"
     debug::log 'g_opt_replace_pattern: %s' "$g_opt_replace_pattern"
     debug::log 'g_opt_replace_command: %s' "$g_opt_replace_command"
@@ -55,7 +56,8 @@ function args::_read_short_options() {
             r) opt_long='replace-pattern' ;;
             R) opt_long='replace-command' ;;
             # --reverse: long option only
-            # --height: long option only
+            h) opt_long='height' ;;
+            t) opt_long='tail' ;;
             *) opt_long='' ;;
         esac
         args::_read_long_options "$opt_short" "$opt_long"
@@ -63,7 +65,7 @@ function args::_read_short_options() {
 }
 
 function args::_read_long_options_with_arg() {
-    local opt="${1%%=*}" arg="${1#*=}"
+    local opt="${1%%=*}" arg="=${1#*=}"
     args::_read_long_options '' "$opt" "$arg"
 }
 
@@ -73,7 +75,7 @@ function args::_read_long_options() {
     case "$opt_long" in
         query)
             if [[ -n "$arg" ]]; then
-                g_ui_input="$arg"
+                g_ui_input="${arg:1}"
             else
                 args::_get_opt_arg "$opt_name" 1
                 g_ui_input="${_args_all[_args_option_index]}"
@@ -85,7 +87,7 @@ function args::_read_long_options() {
         replace-pattern)
             if [[ -n "$arg" ]]; then
                 g_opt_replace_command=''
-                g_opt_replace_pattern="$arg"
+                g_opt_replace_pattern="${arg:1}"
             else
                 args::_get_opt_arg "$opt_name" 1
                 g_opt_replace_command=''
@@ -94,7 +96,7 @@ function args::_read_long_options() {
             ;;
         replace-command)
             if [[ -n "$arg" ]]; then
-                g_opt_replace_command="$arg"
+                g_opt_replace_command="${arg:1}"
                 g_opt_replace_pattern=''
             else
                 args::_get_opt_arg "$opt_name" 1
@@ -105,10 +107,11 @@ function args::_read_long_options() {
         reverse) # long option only
             utils::reverse g_opt_is_top_to_bottom
             ;;
-        height) # long option only
+        height)
             local h=''
             if [[ -n "$arg" ]]; then
-                h="$arg"
+                h="${arg:1}"
+                h="${h:-0}"
             else
                 args::_get_opt_arg "$opt_name" 1
                 h="${_args_all[_args_option_index]}"
@@ -119,6 +122,9 @@ function args::_read_long_options() {
                     'wrong option -- %s: %s is not 0 or a positive integer' \
                     "$opt_name" "$h"
             g_opt_height="$h"
+            ;;
+        tail)
+            g_ui_list_is_tail_mode=1
             ;;
         *)
             utils::die 'unknown option -- %s' "$opt_name"
