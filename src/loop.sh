@@ -13,13 +13,15 @@ source "${PICKER_ROOT}/ui.editor.sh"
 source "${PICKER_ROOT}/timer.sh"
 #@META
 
+timer::register refresh_filter 'loop::_timer_handle_refresh_filter'
+
 function loop::start() {
     ui::list::init
     ui::banner::init
     ui::editor::init
     ui::editor::accept
-    timer::register refresh_filter 'loop::_timer_handle_refresh_filter'
     timer::invoke refresh_filter 0
+    (( g_opt_is_tail_mode )) && ui::list::toggle_tail_mode 1
     while :; do
         loop::_task_trigger_timer
         loop::_task_refresh_size
@@ -34,9 +36,21 @@ function loop::_timer_handle_refresh_filter() {
     debug::log 'loop _timer_handle'
     ui::list::leave
     ui::list::clear_picked
-    g_callback_filter_loaded=( 'ui::banner::show_message' '' )
     stream::run_filter
-    ui::banner::show_message 'loading...'
+    ui::banner::show_message_until \
+        'loading...' \
+        'loop::_banner_loading_msg_cond'
+    # toggle twice to refresh
+    ui::list::toggle_tail_mode
+    ui::list::toggle_tail_mode
+}
+
+function loop::_banner_loading_msg_cond() {
+    if (( g_stream_is_filter_loading )); then
+        return 0
+    else
+        return 1
+    fi
 }
 
 function loop::_task_trigger_timer() {

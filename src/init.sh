@@ -118,7 +118,6 @@ function init::_ui() {
     g_ui_sign_picking='*'
     g_ui_sign_picked='+'
     g_ui_style_picking="$g_esc_sgr_reverse"
-    g_ui_style_picked="$g_esc_sgr_bold"
     g_ui_banner='  (%s/%s) %s'
     declare -ig g_ui_height=0
     declare -ig g_ui_width=0
@@ -126,7 +125,6 @@ function init::_ui() {
     declare -ig g_ui_base_row=0
     declare -ig g_ui_base_col=0
     declare -ig g_ui_list_picking_pos=0
-    declare -ig g_ui_list_is_tail_mode=0
 }
 
 function init::_keymap() {
@@ -158,6 +156,7 @@ function init::_default_option() {
     declare -ig g_opt_is_top_to_bottom=0
     declare -ig g_opt_height=0
     declare -ag g_opt_filter=( 'utils::filter' )
+    declare -ig g_opt_is_tail_mode=0
 }
 
 function init::_callback() {

@@ -34,7 +34,9 @@ function stream::read_stdin_block() {
     if (( read_status == 1 )); then # EOF
         g_stream_is_stdin_loading=0
         _stream_stdin_all="${_stream_stdin[*]}"
+        _stream_stdin_all_size=0
         unset _stream_stdin
+        debug::log 'stream::read_stdin_block: close stdin'
     fi
     # [[ -n "$_stream_stdin_block" ]] && debug::log 'stdin_block:\n%s' "$_stream_stdin_block"
 }
@@ -45,13 +47,13 @@ function stream::read_filter_block() {
     local filter_block=''
     if (( g_stream_is_stdin_loading )); then
         if read -t 0 <&"$_stream_filter_out"; then
-            debug::log 'stream::read_filter_block: read when stdin loading'
+            # debug::log 'stream::read_filter_block: read when stdin loading'
             IFS= read -r -d '' -t 0.01 filter_block \
                 <&"$_stream_filter_out"
             read_status="$?"
         fi
     else
-        debug::log 'stream::read_filter_block: read when stdin loaded'
+        # debug::log 'stream::read_filter_block: read when stdin loaded'
         IFS= read -r -d '' -t 0.01 filter_block \
             <&"$_stream_filter_out"
         read_status="$?"
@@ -62,14 +64,14 @@ function stream::read_filter_block() {
         if (( _stream_stdin_estimate <= 0 )); then
             if (( _stream_filter_in )); then
                 # [[ -n  "$_stream_stdin_block" ]] && debug::log 'stream::read_filter_block: _stream_stdin_block:\n%s' "$_stream_stdin_block"
-                debug::log 'stream::read_filter_block: write into filter_in'
+                # debug::log 'stream::read_filter_block: write into filter_in'
                 trap '' PIPE
                 printf '%s' "$_stream_stdin_block" \
                     1>&"$_stream_filter_in" \
                     2>/dev/null
                 trap - PIPE
                 _stream_stdin_block=''
-                debug::log 'stream::read_filter_block: g_stream_is_stdin_loading: %s' "$g_stream_is_stdin_loading"
+                # debug::log 'stream::read_filter_block: g_stream_is_stdin_loading: %s' "$g_stream_is_stdin_loading"
                 if ! (( g_stream_is_stdin_loading )); then
                     debug::log 'stream::read_filter_block: close filter in: %i' "$_stream_filter_in"
                     exec {_stream_filter_in}>&-
@@ -91,7 +93,7 @@ function stream::_tidy_filter_block() {
     local block="$1"
     declare -i last_index=$(( "${#g_stream_filter_output[@]}" - 1 ))
     local last_line="${g_stream_filter_output[last_index]}"
-    unset g_stream_filter_output[last_index]
+    unset "g_stream_filter_output[$last_index]"
     declare -a lines=()
     mapfile -t lines <<<"${last_line}${block}"
     g_stream_filter_output+=( "${lines[@]}" )
@@ -157,6 +159,7 @@ function stream::_filter_proc() {
                 read_status="$?"
                 printf '%s' "$block"
                 # [[ -n  "$block" ]] && debug::log 'stream::_filter_proc: block:\n%s' "$block"
+                # TODO add a pipe to give feedback on how much coproc have read
                 (( read_status == 1 )) && break
             done
             debug::log 'stream::_filter_proc: stdin EOF'
@@ -168,3 +171,11 @@ function stream::_filter_proc() {
     fi
     debug::log 'stream::_filter_proc end'
 }
+
+function stream::get_filter_output_size() {
+    declare -i size="${#g_stream_filter_output[@]}"
+    [[ -z "${g_stream_filter_output[size - 1]}" ]] \
+        && (( size-- ))
+    printf -v "$1" '%i' "$size"
+}
+

@@ -5,6 +5,7 @@ picker_ui_list_loaded=x
 
 source "${PICKER_ROOT}/debug.sh"
 source "${PICKER_ROOT}/ui.sh"
+source "${PICKER_ROOT}/ui.banner.sh"
 #@META
 
 # pos: start from 1
@@ -13,9 +14,9 @@ declare -i _ui_list_pos=0
 declare -i _ui_list_height=0
 declare -i _ui_list_visual_height=0
 declare -i _ui_list_data_index=0
-declare -i g_ui_list_picking_pos=0
 declare -A _ui_list_picked=()
 declare -i _ui_list_picker_count=0
+declare -i _ui_list_is_tail_mode=0
 _ui_list_last_last_line=''
 
 function ui::list::init() {
@@ -39,10 +40,10 @@ function ui::list::pick_below() {
         ui::list::pick_above do_not_back
         return 0
     fi
-    g_ui_list_is_tail_mode=0
+    ui::list::toggle_tail_mode 0
     declare -i pos="$g_ui_list_picking_pos"
     declare -i filter_output_size=0
-    ui::list::get_filter_output_size filter_output_size
+    stream::get_filter_output_size filter_output_size
     (( filter_output_size == 0 )) && return 0
     pos=$(( pos % filter_output_size ))
     (( pos++ ))
@@ -54,10 +55,10 @@ function ui::list::pick_above() {
         ui::list::pick_below do_not_back
         return 0
     fi
-    g_ui_list_is_tail_mode=0
+    ui::list::toggle_tail_mode 0
     declare -i pos="$g_ui_list_picking_pos"
     declare -i filter_output_size=0
-    ui::list::get_filter_output_size filter_output_size
+    stream::get_filter_output_size filter_output_size
     (( filter_output_size == 0 )) && return 0
     (( pos-- ))
     (( pos <= 0 )) \
@@ -75,7 +76,7 @@ function ui::list::pick_to() {
 function ui::list::toggle() {
     declare -i picking_index=$(( g_ui_list_picking_pos - 1 ))
     declare -i filter_output_size=0
-    ui::list::get_filter_output_size filter_output_size
+    stream::get_filter_output_size filter_output_size
     declare -i i=0
     (( filter_output_size == 0 )) && return 0
     if (( picking_index < 0 )); then
@@ -125,7 +126,7 @@ function ui::list::refresh() {
     declare -i data_i=0
     declare -i picking_index=$(( g_ui_list_picking_pos - 1 ))
     declare -i filter_output_size=0
-    ui::list::get_filter_output_size filter_output_size
+    stream::get_filter_output_size filter_output_size
 
     (( _ui_list_data_index >= filter_output_size )) \
         && _ui_list_data_index=0
@@ -154,11 +155,11 @@ function ui::list::refresh() {
 function ui::list::lazy_refresh() {
     declare -i height=0
     declare -i filter_output_size=0
-    ui::list::get_filter_output_size filter_output_size
+    stream::get_filter_output_size filter_output_size
     declare -i data_height=$(( filter_output_size - _ui_list_data_index ))
     utils::min height "$_ui_list_height" "$data_height"
     local last_line="${g_stream_filter_output[filter_output_size - 1]}"
-    if (( g_ui_list_is_tail_mode )) \
+    if (( _ui_list_is_tail_mode )) \
         && (( g_ui_list_picking_pos != filter_output_size )); then
         ui::list::pick_to "$filter_output_size"
     fi
@@ -178,7 +179,7 @@ function ui::list::_write_line() {
     local style=''
     if (( picking_index == data_i )); then
         sign_picking="$g_ui_sign_picking"
-        style="$g_esc_sgr_reverse"
+        style="$g_ui_style_picking"
     else
         sign_picking=' '
         style="$g_esc_sgr_reset"
@@ -201,10 +202,25 @@ function ui::list::_write_line() {
         "${g_stream_filter_output[data_i]}"
 }
 
-function ui::list::get_filter_output_size() {
-    declare -i size="${#g_stream_filter_output[@]}"
-    [[ -z "${g_stream_filter_output[size - 1]}" ]] \
-        && (( size-- ))
-    printf -v "$1" '%i' "$size"
+function ui::list::toggle_tail_mode() {
+    declare -i last_tail_mode="$_ui_list_is_tail_mode"
+    if [[ -n "$1" ]]; then # has argument
+        _ui_list_is_tail_mode="$1"
+    else
+        utils::reverse _ui_list_is_tail_mode
+    fi
+    if (( last_tail_mode != _ui_list_is_tail_mode )) \
+        && (( _ui_list_is_tail_mode )); then
+        ui::banner::show_message_until \
+            'tailing...' \
+            'ui::list::_banner_tailing_msg_cond'
+    fi
+}
 
+function ui::list::_banner_tailing_msg_cond() {
+    if (( _ui_list_is_tail_mode )); then
+        return 0
+    else
+        return 1
+    fi
 }

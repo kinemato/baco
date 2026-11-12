@@ -70,7 +70,7 @@ function key::_handle_keys() {
             ;;
         $g_keymap_abort)
             debug::log 'g_keymap_abort: %s' "$1"
-            g_ui_list_is_tail_mode=0
+            ui::list::toggle_tail_mode 0
             if (( g_ui_list_picking_pos == 0 )); then
                 exit 130
             else
@@ -124,7 +124,10 @@ function key::_handle_keys() {
             ;;
         $g_keymap_list_tail_mode)
             debug::log 'g_keymap_list_tail_mode: %s' "$1"
-            utils::reverse g_ui_list_is_tail_mode
+            ui::list::toggle_tail_mode
+            ;;
+        $g_keymap_execute)
+            debug::log 'g_keymap_execute: %s' "$1"
             ;;
         '') ;;
         *) ;;

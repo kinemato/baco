@@ -39,10 +39,10 @@ function args::read() {
         && g_opt_filter=("$@") || :
 
     debug::log 'g_ui_input: %s' "$g_ui_input"
-    debug::log 'g_ui_list_is_tail_mode: %s' "$g_ui_list_is_tail_mode"
     debug::log 'g_opt_is_live: %s' "$g_opt_is_live"
     debug::log 'g_opt_replace_pattern: %s' "$g_opt_replace_pattern"
     debug::log 'g_opt_replace_command: %s' "$g_opt_replace_command"
+    debug::log 'g_opt_is_tail_mode: %s' "$g_opt_is_tail_mode"
     debug::log 'g_opt_filter: %s' "${g_opt_filter[*]}"
 }
 
@@ -124,7 +124,7 @@ function args::_read_long_options() {
             g_opt_height="$h"
             ;;
         tail)
-            g_ui_list_is_tail_mode=1
+            g_opt_is_tail_mode=1
             ;;
         *)
             utils::die 'unknown option -- %s' "$opt_name"
