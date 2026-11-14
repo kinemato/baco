@@ -112,7 +112,7 @@ function ui::move() {
 }
 
 function ui::clear_to_end() {
-    ui::write "$g_esc_csi_clear_to_eol"
+    ui::write "${g_esc_sgr_reset}${g_esc_csi_clear_to_eol}"
 }
 
 function ui::mv_cl() {

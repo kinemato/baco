@@ -37,12 +37,10 @@ function loop::_timer_handle_refresh_filter() {
     ui::list::leave
     ui::list::clear_picked
     stream::run_filter
-    ui::banner::show_message_until \
+    message::set_message \
+        0 \
         'loading...' \
         'loop::_banner_loading_msg_cond'
-    # toggle twice to refresh
-    ui::list::toggle_tail_mode
-    ui::list::toggle_tail_mode
 }
 
 function loop::_banner_loading_msg_cond() {

@@ -40,8 +40,7 @@ function ui::editor::backspace() {
 
 function ui::editor::refresh() {
     ui::mv_cl "$_ui_editor_pos"
-    ui::writef '%s%s%s' \
-        "$g_esc_sgr_reset" \
+    ui::writef '%s%s' \
         "$g_ui_ps2" \
         "$g_ui_input"
 }

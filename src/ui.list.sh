@@ -5,7 +5,7 @@ picker_ui_list_loaded=x
 
 source "${PICKER_ROOT}/debug.sh"
 source "${PICKER_ROOT}/ui.sh"
-source "${PICKER_ROOT}/ui.banner.sh"
+source "${PICKER_ROOT}/message.sh"
 #@META
 
 # pos: start from 1
@@ -182,7 +182,6 @@ function ui::list::_write_line() {
         style="$g_ui_style_picking"
     else
         sign_picking=' '
-        style="$g_esc_sgr_reset"
     fi
     if (( ${_ui_list_picked[$data_i]} )); then
         sign_picked="$g_ui_sign_picked"
@@ -211,7 +210,8 @@ function ui::list::toggle_tail_mode() {
     fi
     if (( last_tail_mode != _ui_list_is_tail_mode )) \
         && (( _ui_list_is_tail_mode )); then
-        ui::banner::show_message_until \
+        message::set_message \
+            1 \
             'tailing...' \
             'ui::list::_banner_tailing_msg_cond'
     fi
