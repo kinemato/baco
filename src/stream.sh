@@ -9,12 +9,12 @@ source "${PICKER_ROOT}/utils.sh"
 
 declare -a _stream_stdin=()
 _stream_stdin_all=''
-declare -i _stream_stdin_all_size=0
-declare -i _stream_stdin_estimate=0
 _stream_stdin_block=''
 declare -i _stream_filter_in=0
 declare -i _stream_filter_out=0
 declare -i _stream_filter_pid=0
+# 65536 / 4 (maximum number of bytes for wide characters)
+declare -i _stream_filter_buffer_max=16384
 
 function stream::read_stdin_block() {
     (( g_stream_is_stdin_loading )) || return 0
@@ -29,12 +29,10 @@ function stream::read_stdin_block() {
     read_status="$?"
     if [[ -n "$_stream_stdin_block" ]]; then
         _stream_stdin+=( "$_stream_stdin_block" )
-        _stream_stdin_all_size+="${#_stream_stdin_block}"
     fi
     if (( read_status == 1 )); then # EOF
         g_stream_is_stdin_loading=0
         _stream_stdin_all="${_stream_stdin[*]}"
-        _stream_stdin_all_size=0
         unset _stream_stdin
         debug::log 'stream::read_stdin_block: close stdin'
     fi
@@ -58,34 +56,35 @@ function stream::read_filter_block() {
             <&"$_stream_filter_out"
         read_status="$?"
     fi
-    if ! read -t 0 <&"$_stream_filter_out"; then # filter out clear
-        # While the output pipe of the filter is empty,
-        # quickly write data to the filter.
-        if (( _stream_stdin_estimate <= 0 )); then
-            if (( _stream_filter_in )); then
-                # [[ -n  "$_stream_stdin_block" ]] && debug::log 'stream::read_filter_block: _stream_stdin_block:\n%s' "$_stream_stdin_block"
-                # debug::log 'stream::read_filter_block: write into filter_in'
-                trap '' PIPE
-                printf '%s' "$_stream_stdin_block" \
-                    1>&"$_stream_filter_in" \
-                    2>/dev/null
-                trap - PIPE
-                _stream_stdin_block=''
-                # debug::log 'stream::read_filter_block: g_stream_is_stdin_loading: %s' "$g_stream_is_stdin_loading"
-                if ! (( g_stream_is_stdin_loading )); then
-                    debug::log 'stream::read_filter_block: close filter in: %i' "$_stream_filter_in"
-                    exec {_stream_filter_in}>&-
-                    _stream_filter_in=0
-                fi
-            fi
-        else
-            _stream_stdin_estimate=$(( _stream_stdin_estimate - "${#_stream_stdin_block}" ))
-        fi
-    fi
     stream::_tidy_filter_block "$filter_block"
+    stream::_write_filter_in
     if (( read_status == 1 )); then # EOF
         stream::stop_filter
     fi
+}
+
+function stream::_write_filter_in() {
+    read -t 0 <&"$_stream_filter_out" && return 0 # filter out is not clean
+    if ! (( g_stream_is_stdin_loading )) \
+        && [[ -z "$_stream_stdin_block" ]] \
+        && (( _stream_filter_in )); then # no more write
+        debug::log 'stream::read_filter_block: close filter in: %i' "$_stream_filter_in"
+        exec {_stream_filter_in}>&-
+        _stream_filter_in=0
+    fi
+    (( _stream_filter_in )) || return 0
+    declare -i size_writable=$(( \
+        _stream_filter_buffer_max - g_stream_filter_buffer_wrote_size \
+    ))
+    utils::max size_writable 0 "$size_writable"
+    local write_block="${_stream_stdin_block:0:$size_writable}"
+    _stream_stdin_block="${_stream_stdin_block:$size_writable}"
+    g_stream_filter_buffer_wrote_size+="${#write_block}"
+    trap '' PIPE
+    printf '%s' "$write_block" \
+        1>&"$_stream_filter_in" \
+        2>/dev/null
+    trap - PIPE
 }
 
 function stream::_tidy_filter_block() {
@@ -102,7 +101,6 @@ function stream::_tidy_filter_block() {
 function stream::run_filter() {
     debug::log 'stream::run_filter start'
     stream::stop_filter
-    g_callback_before_exit=( 'stream::stop_filter' )
     set -m
     coproc _stream_filter_proc { stream::_filter_proc; }
     set +m
@@ -116,14 +114,14 @@ function stream::run_filter() {
     _stream_filter_pid="$_stream_filter_proc_PID"
     g_stream_filter_output=( '' )
     g_stream_is_filter_loading=1
-    _stream_stdin_estimate=_stream_stdin_all_size
+    _stream_stdin_block=''
+    g_stream_filter_buffer_wrote_size=0
     debug::log 'stream::run_filter end'
 }
 
 function stream::stop_filter() {
     debug::log 'stream stop_filter'
     g_stream_is_filter_loading=0
-    _stream_stdin_block=''
     if (( _stream_filter_out ));then
         exec {_stream_filter_out}<&-
         _stream_filter_out=0
@@ -139,8 +137,6 @@ function stream::stop_filter() {
         wait "$_stream_filter_pid"
         _stream_filter_pid=0
     fi
-
-    "${g_callback_filter_loaded[@]}"
 }
 
 function stream::_filter_proc() {
@@ -155,11 +151,11 @@ function stream::_filter_proc() {
         {
             printf '%s' "${_stream_stdin[*]}"
             while :; do
-                read -r -d '' -t 0.05 block
+                read -r -d '' -t 0.01 block
                 read_status="$?"
                 printf '%s' "$block"
                 # [[ -n  "$block" ]] && debug::log 'stream::_filter_proc: block:\n%s' "$block"
-                # TODO add a pipe to give feedback on how much coproc have read
+                (( read_status > 0 )) && kill -USR2 $$
                 (( read_status == 1 )) && break
             done
             debug::log 'stream::_filter_proc: stdin EOF'
@@ -173,9 +169,9 @@ function stream::_filter_proc() {
 }
 
 function stream::get_filter_output_size() {
-    declare -i size="${#g_stream_filter_output[@]}"
-    [[ -z "${g_stream_filter_output[size - 1]}" ]] \
-        && (( size-- ))
-    printf -v "$1" '%i' "$size"
+    declare -i l_get_filter_output_size="${#g_stream_filter_output[@]}"
+    [[ -z "${g_stream_filter_output[l_get_filter_output_size - 1]}" ]] \
+        && (( l_get_filter_output_size-- ))
+    printf -v "$1" '%i' "$l_get_filter_output_size"
 }
 

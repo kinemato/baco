@@ -6,6 +6,7 @@ picker_init_loaded=x
 source "${PICKER_ROOT}/debug.sh"
 source "${PICKER_ROOT}/utils.sh"
 source "${PICKER_ROOT}/ui.sh"
+source "${PICKER_ROOT}/stream.sh"
 #@META
 
 _init_stty_backup=''
@@ -20,7 +21,6 @@ function init::all() {
     init::_ui
     init::_keymap
     init::_default_option
-    init::_callback
 }
 
 function init::_trap() {
@@ -32,6 +32,7 @@ function init::_trap() {
     trap 'g_ui_is_size_changed=1' WINCH
     # TODO trap 'TODO' TSTP
     # TODO trap 'TODO' CONT
+    trap 'g_stream_filter_buffer_wrote_size=0' USR2
 
     debug::log 'traps: \n%s' "$(trap -p)"
 }
@@ -39,7 +40,7 @@ function init::_trap() {
 function init::_cleanup() {
     debug::log 'start init::_cleanup'
     trap - EXIT
-    "${g_callback_before_exit[@]}"
+    stream::stop_filter
     [[ -n $g_tty ]] || return 0
     ui::close
     [[ -n $_init_stty_backup ]] \
@@ -53,6 +54,7 @@ function init::_stream() {
     declare -ig g_stream_is_stdin_loading=1
     [[ -t 0 ]] && g_stream_is_stdin_loading=0
     declare -ig g_stream_is_filter_loading=0
+    declare -ig g_stream_filter_buffer_wrote_size=0
 }
 
 function init::_tty() {
@@ -157,9 +159,4 @@ function init::_default_option() {
     declare -ig g_opt_height=0
     declare -ag g_opt_filter=( 'utils::filter' )
     declare -ig g_opt_is_tail_mode=0
-}
-
-function init::_callback() {
-    declare -ag g_callback_filter_loaded=()
-    declare -ag g_callback_before_exit=()
 }
