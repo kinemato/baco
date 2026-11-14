@@ -27,6 +27,7 @@ function ui::writef() {
 }
 
 function ui::draw() {
+    [[ -z "$_ui_written" ]] && return 0
     ui::printf '%s%s%s' \
         "$g_esc_dec_hide_cursor" \
         "$_ui_written" \

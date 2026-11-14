@@ -144,6 +144,7 @@ function stream::_filter_proc() {
     set +m
     local block='' IFS=''
     declare -i read_status=0
+    declare -i is_reported=0
     if (( g_stream_is_stdin_loading )); then
         debug::log 'stream::_filter_proc: filter by 1'
         IFS=' '; debug::log 'stream::_filter_proc: filter cmd: [%s]' "${g_opt_filter[*]} $g_ui_input"; IFS=''
@@ -154,8 +155,13 @@ function stream::_filter_proc() {
                 read -r -d '' -t 0.01 block
                 read_status="$?"
                 printf '%s' "$block"
-                # [[ -n  "$block" ]] && debug::log 'stream::_filter_proc: block:\n%s' "$block"
-                (( read_status > 0 )) && kill -USR2 $$
+                # debug::log 'stream::_filter_proc: block:\n%s' "$block"
+                [[ -n "$block" ]] && is_reported=0
+                if [[ -z "$block" ]] && ! (( is_reported )); then
+                    # debug::log 'stream::_filter_proc: send USR2'
+                    kill -USR2 $$
+                    is_reported=1
+                fi
                 (( read_status == 1 )) && break
             done
             debug::log 'stream::_filter_proc: stdin EOF'

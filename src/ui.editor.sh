@@ -10,6 +10,8 @@ source "${PICKER_ROOT}/ui.sh"
 _ui_editor_origin_input=''
 declare -i _ui_editor_pos=0
 declare -i _ui_editor_width=0
+declare -i _ui_editor_is_size_change=0
+declare -i _ui_editor_is_input_change=0
 
 function ui::editor::init() {
     if (( g_opt_is_top_to_bottom )); then
@@ -18,11 +20,13 @@ function ui::editor::init() {
         _ui_editor_pos=g_ui_height
     fi
     _ui_editor_width=$(( g_ui_width - "${#g_ui_ps2}" ))
+    _ui_editor_is_size_change=1
 }
 
 function ui::editor::input() {
     g_ui_input+="$1"
     _ui_editor_origin_input="$g_ui_input"
+    _ui_editor_is_input_change=1
 }
 
 function ui::editor::accept() {
@@ -31,12 +35,14 @@ function ui::editor::accept() {
 
 function ui::editor::abort() {
     g_ui_input="$_ui_editor_origin_input"
+    _ui_editor_is_input_change=1
 }
 
 function ui::editor::backspace() {
     [[ -z "$g_ui_input" ]] && return 1
     g_ui_input="${g_ui_input%?}"
     _ui_editor_origin_input="$g_ui_input"
+    _ui_editor_is_input_change=1
     return 0
 }
 
@@ -45,4 +51,11 @@ function ui::editor::refresh() {
     ui::writef '%s%s' \
         "$g_ui_ps2" \
         "$g_ui_input"
+}
+
+function ui::editor::lazy_refresh() {
+    if (( _ui_editor_is_size_change )) \
+        || (( _ui_editor_is_input_change )); then
+        ui::editor::refresh
+    fi
 }

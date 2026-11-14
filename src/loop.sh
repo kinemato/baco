@@ -78,6 +78,6 @@ function loop::_task_read_key() {
 function loop::_task_draw_ui() {
     ui::list::lazy_refresh
     ui::banner::lazy_refresh
-    ui::editor::refresh
+    ui::editor::lazy_refresh
     ui::draw
 }
