@@ -152,7 +152,6 @@ function init::_keymap() {
 }
 
 function init::_default_option() {
-    declare -ig g_opt_is_live=0
     g_opt_replace_pattern='//*'
     g_opt_replace_command=''
     declare -ig g_opt_is_top_to_bottom=0

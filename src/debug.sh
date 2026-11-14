@@ -5,6 +5,8 @@
 picker_debug_loaded=x
 #@META
 
+declare -A _debug_watchs=()
+
 function debug::breakpoint() {
     printf 'debug breakpoint: ' >&2
     printf "$@" >&2
@@ -27,4 +29,19 @@ function debug::loop() {
         printf '\n' >&2
         read -r < /dev/tty
     done
+}
+
+function debug::watch_start() {
+    _debug_watchs["$1"]="${EPOCHREALTIME/[.,]/}"
+}
+
+function debug::watch_stop() {
+    declare -i now="${EPOCHREALTIME/[.,]/}"
+    declare -i ever="${_debug_watchs[$1]}"
+    declare -i cost=$(( now - ever ))
+    printf 'debug watch[%s]: %d.%d\n' \
+        "$1" \
+        $(( cost / 1000000 )) \
+        $(( cost % 1000000 )) \
+        >&2
 }

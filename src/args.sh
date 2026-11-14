@@ -39,7 +39,6 @@ function args::read() {
         && g_opt_filter=("$@") || :
 
     debug::log 'g_ui_input: %s' "$g_ui_input"
-    debug::log 'g_opt_is_live: %s' "$g_opt_is_live"
     debug::log 'g_opt_replace_pattern: %s' "$g_opt_replace_pattern"
     debug::log 'g_opt_replace_command: %s' "$g_opt_replace_command"
     debug::log 'g_opt_is_tail_mode: %s' "$g_opt_is_tail_mode"
@@ -52,7 +51,6 @@ function args::_read_short_options() {
         opt_short="${1:i:1}"
         case "$opt_short" in
             q) opt_long='query' ;;
-            l) opt_long='live' ;;
             r) opt_long='replace-pattern' ;;
             R) opt_long='replace-command' ;;
             # --reverse: long option only
@@ -80,9 +78,6 @@ function args::_read_long_options() {
                 args::_get_opt_arg "$opt_name" 1
                 g_ui_input="${_args_all[_args_option_index]}"
             fi
-            ;;
-        live)
-            g_opt_is_live=1
             ;;
         replace-pattern)
             if [[ -n "$arg" ]]; then

@@ -34,7 +34,7 @@ function stream::read_stdin_block() {
         g_stream_is_stdin_loading=0
         _stream_stdin_all="${_stream_stdin[*]}"
         unset _stream_stdin
-        debug::log 'stream::read_stdin_block: close stdin'
+        debug::watch_stop read_stdin
     fi
     # [[ -n "$_stream_stdin_block" ]] && debug::log 'stdin_block:\n%s' "$_stream_stdin_block"
 }
@@ -140,7 +140,7 @@ function stream::stop_filter() {
 }
 
 function stream::_filter_proc() {
-    debug::log 'stream::_filter_proc start'
+    debug::watch_start filter_proc
     set +m
     local block='' IFS=''
     declare -i read_status=0
@@ -171,7 +171,7 @@ function stream::_filter_proc() {
         printf '%s' "$_stream_stdin_all" \
             | "${g_opt_filter[@]}" "$g_ui_input"
     fi
-    debug::log 'stream::_filter_proc end'
+    debug::watch_stop filter_proc
 }
 
 function stream::get_filter_output_size() {

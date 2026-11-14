@@ -19,6 +19,7 @@ function utils::is_zero_or_positive_integer() {
 }
 
 function utils::filter() {
+    debug::watch_start default_filter
     local line
     while IFS= read -r line; do
         [[ "$line" == *$1* ]] \
@@ -27,6 +28,7 @@ function utils::filter() {
     [[ -n "$line" ]] \
     && [[ "$line" == *$1* ]] \
         && printf '%s' "$line"
+    debug::watch_stop default_filter
     return 0
 }
 
