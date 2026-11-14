@@ -12,7 +12,7 @@ declare -a _message_msgs=()
 declare -a _message_msg_conds=()
 declare -i _message_is_updated=0
 _message_tmp=''
-timer::register "message_counter" "message::_timer_handle_rm_tmp_msg"
+timer::register "message_rm_tmp_counter" "message::_timer_handle_rm_tmp_msg"
 
 function message::set_message() {
     declare -i level="$1"
@@ -24,7 +24,7 @@ function message::set_message() {
 
 function message::set_message_tmp() {
     _message_tmp="$1"
-    timer::invoke "banner_tmp_msg_counter" "$2"
+    timer::invoke "message_rm_tmp_counter" "$2"
     _message_is_updated=1
 }
 

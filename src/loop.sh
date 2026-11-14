@@ -40,10 +40,10 @@ function loop::_timer_handle_refresh_filter() {
     message::set_message \
         0 \
         'loading...' \
-        'loop::_banner_loading_msg_cond'
+        'loop::_msg_cond_loading'
 }
 
-function loop::_banner_loading_msg_cond() {
+function loop::_msg_cond_loading() {
     if (( g_stream_is_filter_loading )); then
         return 0
     else

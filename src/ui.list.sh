@@ -213,11 +213,11 @@ function ui::list::toggle_tail_mode() {
         message::set_message \
             1 \
             'tailing...' \
-            'ui::list::_banner_tailing_msg_cond'
+            'ui::list::_msg_cond_tailling'
     fi
 }
 
-function ui::list::_banner_tailing_msg_cond() {
+function ui::list::_msg_cond_tailling() {
     if (( _ui_list_is_tail_mode )); then
         return 0
     else

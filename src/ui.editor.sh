@@ -34,8 +34,10 @@ function ui::editor::abort() {
 }
 
 function ui::editor::backspace() {
+    [[ -z "$g_ui_input" ]] && return 1
     g_ui_input="${g_ui_input%?}"
     _ui_editor_origin_input="$g_ui_input"
+    return 0
 }
 
 function ui::editor::refresh() {

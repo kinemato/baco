@@ -112,8 +112,8 @@ function key::_handle_keys() {
             ;;
         $g_keymap_edit_backspace)
             debug::log 'g_keymap_edit_backspace: %s' "$1"
-            ui::editor::backspace
-            timer::invoke refresh_filter 25
+            ui::editor::backspace && \
+                timer::invoke refresh_filter 25
             ;;
         $g_keymap_edit_delete)
             debug::log 'g_keymap_edit_delete: %s' "$1"
