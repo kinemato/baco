@@ -144,9 +144,19 @@ function key::_handle_keys() {
             ;;
         $g_keymap_pick_page_down)
             debug::log 'g_keymap_pick_page_down: %q' "$1"
+            timer::unregister tail_mode
+            ui::list::pick_page_down
+            local picking_text=''
+            ui::list::get_picking_text picking_text \
+                && ui::editor::replace "$picking_text"
             ;;
         $g_keymap_pick_page_up)
             debug::log 'g_keymap_pick_page_up: %q' "$1"
+            timer::unregister tail_mode
+            ui::list::pick_page_up
+            local picking_text=''
+            ui::list::get_picking_text picking_text \
+                && ui::editor::replace "$picking_text"
             ;;
         $g_keymap_edit_del_word)
             debug::log 'g_keymap_edit_del_word: %q' "$1"

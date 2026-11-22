@@ -98,6 +98,32 @@ function ui::list::pick_above() {
     ui::list::pick_to "$pos"
 }
 
+function ui::list::pick_page_down() {
+    if ! (( g_opt_is_top_to_bottom )) && [[ -z "$1" ]]; then
+        ui::list::pick_page_up do_not_back
+        return 0
+    fi
+    declare -i pos="$g_ui_list_picking_pos"
+    declare -i filter_output_size=0
+    stream::get_filter_output_size filter_output_size
+    (( filter_output_size == 0 )) && return 0
+    utils::min pos "$filter_output_size" $(( pos + _ui_list_height ))
+    ui::list::pick_to "$pos"
+}
+
+function ui::list::pick_page_up() {
+    if ! (( g_opt_is_top_to_bottom )) && [[ -z "$1" ]]; then
+        ui::list::pick_page_down do_not_back
+        return 0
+    fi
+    declare -i pos="$g_ui_list_picking_pos"
+    declare -i filter_output_size=0
+    stream::get_filter_output_size filter_output_size
+    (( filter_output_size == 0 )) && return 0
+    utils::max pos 1 $(( pos - _ui_list_height ))
+    ui::list::pick_to "$pos"
+}
+
 function ui::list::pick_to() {
     declare -i last_pos="$g_ui_list_picking_pos"
     g_ui_list_picking_pos="$1"
