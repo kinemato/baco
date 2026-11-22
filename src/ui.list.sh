@@ -37,6 +37,7 @@ function ui::list::is_multi() {
 }
 
 function ui::list::get_picked_list() {
+    # shellcheck disable=SC2178
     local -n l_get_picked_list_re="$1"
     declare -i l_get_picked_list_key=0
     declare -i l_get_picked_list_len=0

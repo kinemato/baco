@@ -68,6 +68,7 @@ function utils::replace() {
     local l_utils_replace_from="$3"
     local l_utils_replace_to="$4"
     local l_utils_replace_re=''
+    # shellcheck disable=SC2295
     case "$l_utils_replace_pat" in
         '//'*)
             l_utils_replace_pat="${l_utils_replace_pat:2}"

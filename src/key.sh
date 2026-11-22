@@ -98,7 +98,8 @@ function key::_handle_keys() {
             debug::log 'g_keymap_confirm: %q' "$1"
             ui::close
             if ui::list::is_multi; then
-                declare -a picked re=()
+                declare -a picked re
+                re=()
                 ui::list::get_picked_list picked
                 local v='' replaced=''
                 for v in "${picked[@]}"; do

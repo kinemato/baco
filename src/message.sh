@@ -37,7 +37,7 @@ function message::_update_msg_by_cond() {
     declare -i msg_count="${#_message_msgs[@]}"
     (( msg_count <= 0 )) && return 0
     local cond="${_message_msg_conds[-1]}"
-    declare -i re=0
+    declare -i re
     "$cond"
     re="$?"
     if (( re != 0 )); then # this message is over
