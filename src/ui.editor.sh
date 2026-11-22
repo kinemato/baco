@@ -23,6 +23,10 @@ function ui::editor::init() {
     _ui_editor_is_size_change=1
 }
 
+function ui::editor::replace() {
+    ui::editor::get_repleced_text g_ui_input "$1"
+}
+
 function ui::editor::input() {
     g_ui_input+="$1"
     _ui_editor_origin_input="$g_ui_input"
@@ -58,4 +62,9 @@ function ui::editor::lazy_refresh() {
         || (( _ui_editor_is_input_change )); then
         ui::editor::refresh
     fi
+}
+
+function ui::editor::get_repleced_text() {
+    : # TODO set by _ui_editor_origin_input
+    printf -v "$1" '%s' "$2"
 }

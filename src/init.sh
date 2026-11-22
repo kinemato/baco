@@ -69,6 +69,7 @@ function init::_tty() {
     debug::log 'g_tty: %s' "$g_tty"
     debug::log 'stty_backup: %s' "$_init_stty_backup"
     debug::log 'stty: %s' "$(stty -g <&"$g_tty")"
+    debug::log 'stty: %s' "$(stty -a <&"$g_tty")"
 }
 
 function init::_escape_sequence() {

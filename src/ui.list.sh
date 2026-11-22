@@ -15,7 +15,7 @@ declare -i _ui_list_height=0
 declare -i _ui_list_visual_height=0
 declare -i _ui_list_data_index=0
 declare -A _ui_list_picked=()
-declare -i _ui_list_picker_count=0
+declare -i _ui_list_picked_count=0
 declare -i _ui_list_is_tail_mode=0
 _ui_list_last_last_line=''
 
@@ -27,6 +27,37 @@ function ui::list::init() {
     fi
     _ui_list_height=$(( g_ui_height - 2 ))
     ui::list::refresh
+}
+
+function ui::list::is_multi() {
+    if (( _ui_list_picked_count > 0 )); then
+        return 0
+    else
+        return 1
+    fi
+}
+
+function ui::list::get_picked_list() {
+    local -n l_get_picked_list_re="$1"
+    local l_get_picked_list_key=''
+    for l_get_picked_list_key in "${!_ui_list_picked[@]}"; do
+        if (( "${_ui_list_picked[$l_get_picked_list_key]}" )); then
+            l_get_picked_list_re+=( \
+                "${g_stream_filter_output[$l_get_picked_list_key]}" \
+            )
+        fi
+    done
+}
+
+function ui::list::get_picking_text() {
+    declare -i l_get_picking_text_i=0
+    l_get_picking_text_i=$(( g_ui_list_picking_pos - 1 ))
+    if (( l_get_picking_text_i < 0 )); then
+        return 1
+    else
+        printf -v "$1" '%s' "${g_stream_filter_output[l_get_picking_text_i]}"
+        return 0
+    fi
 }
 
 function ui::list::leave() {
@@ -80,11 +111,11 @@ function ui::list::toggle() {
     declare -i i=0
     (( filter_output_size == 0 )) && return 0
     if (( picking_index < 0 )); then
-        if (( _ui_list_picker_count < filter_output_size )); then # select all
+        if (( _ui_list_picked_count < filter_output_size )); then # select all
             for (( i = 0; i < filter_output_size; i++ )); do
                 _ui_list_picked[$i]=1
             done
-            _ui_list_picker_count="$filter_output_size"
+            _ui_list_picked_count="$filter_output_size"
             ui::list::refresh
         else # unselect all
             ui::list::clear_picked
@@ -93,9 +124,9 @@ function ui::list::toggle() {
     else
         utils::reverse "_ui_list_picked[$picking_index]"
         if (( "${_ui_list_picked[$picking_index]}" )); then
-            (( _ui_list_picker_count++ ))
+            (( _ui_list_picked_count++ ))
         else
-            (( _ui_list_picker_count-- ))
+            (( _ui_list_picked_count-- ))
         fi
         ui::list::refresh_line "$g_ui_list_picking_pos"
     fi
@@ -106,7 +137,7 @@ function ui::list::clear_picked() {
     for key in "${!_ui_list_picked[@]}"; do
         _ui_list_picked[$key]=0
     done
-    _ui_list_picker_count=0
+    _ui_list_picked_count=0
 }
 
 function ui::list::refresh_line() {
