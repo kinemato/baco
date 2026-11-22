@@ -63,6 +63,42 @@ function utils::reverse() {
     fi
 }
 
+function utils::replace() {
+    local l_utils_replace_pat="$2"
+    local l_utils_replace_from="$3"
+    local l_utils_replace_to="$4"
+    local l_utils_replace_re=''
+    case "$l_utils_replace_pat" in
+        '//'*)
+            l_utils_replace_pat="${l_utils_replace_pat:2}"
+            l_utils_replace_re="${l_utils_replace_from//$l_utils_replace_pat/$l_utils_replace_to}"
+            ;;
+        '/'*)
+            l_utils_replace_pat="${l_utils_replace_pat:1}"
+            l_utils_replace_re="${l_utils_replace_from/$l_utils_replace_pat/$l_utils_replace_to}"
+            ;;
+        '##'*)
+            l_utils_replace_pat="${l_utils_replace_pat:2}"
+            l_utils_replace_re="$l_utils_replace_to${l_utils_replace_from##$l_utils_replace_pat}"
+            ;;
+        '#'*)
+            l_utils_replace_pat="${l_utils_replace_pat:1}"
+            l_utils_replace_re="$l_utils_replace_to${l_utils_replace_from#$l_utils_replace_pat}"
+            ;;
+        '%%'*)
+            l_utils_replace_pat="${l_utils_replace_pat:2}"
+            l_utils_replace_re="${l_utils_replace_from%%$l_utils_replace_pat}$l_utils_replace_to"
+            ;;
+        '%'*)
+            l_utils_replace_pat="${l_utils_replace_pat:1}"
+            l_utils_replace_re="${l_utils_replace_from%$l_utils_replace_pat}$l_utils_replace_to"
+            ;;
+        *) return 1;;
+    esac
+    printf -v "$1" '%s' "$l_utils_replace_re"
+    return 0
+}
+
 function utils::shrink_lines() {
     : # TODO shrink all line width to size($1)
 }

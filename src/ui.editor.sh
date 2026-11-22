@@ -10,7 +10,6 @@ source "${PICKER_ROOT}/ui.sh"
 _ui_editor_origin_input=''
 declare -i _ui_editor_pos=0
 declare -i _ui_editor_width=0
-declare -i _ui_editor_is_size_change=0
 declare -i _ui_editor_is_input_change=0
 
 function ui::editor::init() {
@@ -20,11 +19,12 @@ function ui::editor::init() {
         _ui_editor_pos=g_ui_height
     fi
     _ui_editor_width=$(( g_ui_width - "${#g_ui_ps2}" ))
-    _ui_editor_is_size_change=1
+    _ui_editor_is_input_change=1
 }
 
 function ui::editor::replace() {
     ui::editor::get_repleced_text g_ui_input "$1"
+    _ui_editor_is_input_change=1
 }
 
 function ui::editor::input() {
@@ -55,16 +55,28 @@ function ui::editor::refresh() {
     ui::writef '%s%s' \
         "$g_ui_ps2" \
         "$g_ui_input"
+    _ui_editor_is_input_change=0
 }
 
 function ui::editor::lazy_refresh() {
-    if (( _ui_editor_is_size_change )) \
-        || (( _ui_editor_is_input_change )); then
+    if (( _ui_editor_is_input_change )) \
+        || (( _ui_editor_pos != g_ui_cursor_row )); then
         ui::editor::refresh
     fi
 }
 
 function ui::editor::get_repleced_text() {
-    : # TODO set by _ui_editor_origin_input
-    printf -v "$1" '%s' "$2"
+    local l_get_replaced_text=''
+    if (( g_opt_is_pattern_mode )); then
+        debug::log 'ui::editor::get_repleced_text: by pattern [%s]' "$g_opt_replace_pattern"
+        utils::replace l_get_replaced_text \
+            "$g_opt_replace_pattern" \
+            "$_ui_editor_origin_input" \
+            "$2"
+    else
+        debug::log 'ui::editor::get_repleced_text: by command [%s]' "$g_opt_replace_command"
+        "$g_opt_replace_command" "$_ui_editor_origin_input" "$2"
+        l_get_replaced_text="$PICKER_REPLACE_RESULT"
+    fi
+    printf -v "$1" '%s' "$l_get_replaced_text"
 }

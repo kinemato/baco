@@ -39,6 +39,7 @@ function args::read() {
         && g_opt_filter=("$@") || :
 
     debug::log 'g_ui_input: %s' "$g_ui_input"
+    debug::log 'g_opt_is_pattern_mode: %s' "$g_opt_is_pattern_mode"
     debug::log 'g_opt_replace_pattern: %s' "$g_opt_replace_pattern"
     debug::log 'g_opt_replace_command: %s' "$g_opt_replace_command"
     debug::log 'g_opt_is_tail_mode: %s' "$g_opt_is_tail_mode"
@@ -81,23 +82,25 @@ function args::_read_long_options() {
             ;;
         replace-pattern)
             if [[ -n "$arg" ]]; then
-                g_opt_replace_command=''
                 g_opt_replace_pattern="${arg:1}"
             else
                 args::_get_opt_arg "$opt_name" 1
-                g_opt_replace_command=''
                 g_opt_replace_pattern="${_args_all[_args_option_index]}"
             fi
+            utils::replace _ "$g_opt_replace_pattern" '' '' \
+                || utils::die \
+                    'wrong option -- %s: %s is not a pattern' \
+                    "$opt_name" "$g_opt_replace_pattern"
+            g_opt_is_pattern_mode=1
             ;;
         replace-command)
             if [[ -n "$arg" ]]; then
                 g_opt_replace_command="${arg:1}"
-                g_opt_replace_pattern=''
             else
                 args::_get_opt_arg "$opt_name" 1
                 g_opt_replace_command="${_args_all[_args_option_index]}"
-                g_opt_replace_pattern=''
             fi
+            g_opt_is_pattern_mode=0
             ;;
         reverse) # long option only
             utils::reverse g_opt_is_top_to_bottom

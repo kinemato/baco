@@ -122,6 +122,7 @@ function init::_ui() {
     g_ui_sign_picked='+'
     g_ui_style_picking="$g_esc_sgr_reverse"
     g_ui_banner='  (%s/%s) %s'
+    declare -ig g_ui_cursor_row=1
     declare -ig g_ui_height=0
     declare -ig g_ui_width=0
     declare -ig g_ui_is_size_changed=0
@@ -155,6 +156,7 @@ function init::_keymap() {
 function init::_default_option() {
     g_opt_replace_pattern='//*'
     g_opt_replace_command=''
+    declare -ig g_opt_is_pattern_mode=1
     declare -ig g_opt_is_top_to_bottom=0
     declare -ig g_opt_height=0
     declare -ag g_opt_filter=( 'utils::filter' )

@@ -6,6 +6,7 @@ picker_ui_banner_loaded=x
 source "${PICKER_ROOT}/debug.sh"
 source "${PICKER_ROOT}/ui.sh"
 source "${PICKER_ROOT}/message.sh"
+source "${PICKER_ROOT}/stream.sh"
 #@META
 
 declare -i _ui_banner_pos=0

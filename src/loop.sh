@@ -15,27 +15,10 @@ source "${PICKER_ROOT}/timer.sh"
 
 timer::register refresh_filter 'loop::_timer_handle_refresh_filter'
 
-function loop::start() {
-    ui::list::init
-    ui::banner::init
-    ui::editor::init
-    ui::editor::accept
-    timer::invoke refresh_filter 0
-    debug::watch_start read_stdin
-    (( g_opt_is_tail_mode )) && ui::list::toggle_tail_mode 1
-    while :; do
-        loop::_task_trigger_timer
-        loop::_task_refresh_size
-        loop::_task_read_stdin_block
-        loop::_task_read_filter_block
-        loop::_task_read_key
-        loop::_task_draw_ui
-    done
-}
-
 function loop::_timer_handle_refresh_filter() {
     debug::log 'loop _timer_handle'
     ui::list::leave
+    ui::editor::abort
     ui::list::clear_picked
     stream::run_filter
     message::set_message \
@@ -50,6 +33,24 @@ function loop::_msg_cond_loading() {
     else
         return 1
     fi
+}
+
+function loop::start() {
+    ui::list::init
+    ui::banner::init
+    ui::editor::init
+    ui::editor::accept
+    timer::invoke refresh_filter 0
+    (( g_opt_is_tail_mode )) && ui::list::toggle_tail_mode 1
+    debug::watch_start read_stdin
+    while :; do
+        loop::_task_trigger_timer
+        loop::_task_refresh_size
+        loop::_task_read_stdin_block
+        loop::_task_read_filter_block
+        loop::_task_read_key
+        loop::_task_draw_ui
+    done
 }
 
 function loop::_task_trigger_timer() {

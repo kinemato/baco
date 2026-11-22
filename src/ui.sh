@@ -8,7 +8,7 @@ source "${PICKER_ROOT}/utils.sh"
 #@META
 
 _ui_written=''
-_ui_is_opened=0
+declare -i _ui_is_opened=0
 
 function ui::printf() {
     # shellcheck disable=SC2059
@@ -109,6 +109,7 @@ function ui::move() {
     declare -i row="$1" col="$2"
     (( row <= 0 )) && row=1
     (( col <= 0 )) && col=1
+    g_ui_cursor_row="$row"
     ui::write $'\e'"[$(( g_ui_base_row + row ));$(( g_ui_base_col + col ))H"
 }
 
