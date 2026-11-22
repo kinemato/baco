@@ -9,6 +9,7 @@ source "${PICKER_ROOT}/ui.list.sh"
 source "${PICKER_ROOT}/ui.banner.sh"
 source "${PICKER_ROOT}/ui.editor.sh"
 source "${PICKER_ROOT}/timer.sh"
+source "${PICKER_ROOT}/message.sh"
 #@META
 
 _key_all=''
@@ -117,7 +118,7 @@ function key::_handle_keys() {
             ;;
         $g_keymap_abort)
             debug::log 'g_keymap_abort: %q' "$1"
-            ui::list::toggle_tail_mode 0
+            timer::unregister tail_mode
             if (( g_ui_list_picking_pos == 0 )); then
                 exit 130
             else
@@ -127,6 +128,7 @@ function key::_handle_keys() {
             ;;
         $g_keymap_pick_below)
             debug::log 'g_keymap_pick_below: %q' "$1"
+            timer::unregister tail_mode
             ui::list::pick_below
             local picking_text=''
             ui::list::get_picking_text picking_text \
@@ -134,6 +136,7 @@ function key::_handle_keys() {
             ;;
         $g_keymap_pick_above)
             debug::log 'g_keymap_pick_above: %q' "$1"
+            timer::unregister tail_mode
             ui::list::pick_above
             local picking_text=''
             ui::list::get_picking_text picking_text \
@@ -177,11 +180,44 @@ function key::_handle_keys() {
             ;;
         $g_keymap_list_tail_mode)
             debug::log 'g_keymap_list_tail_mode: %q' "$1"
-            ui::list::toggle_tail_mode
+            if timer::is_register tail_mode ; then
+                timer::unregister tail_mode
+            else
+                key::start_tail_mode
+            fi
             ;;
         $g_keymap_execute)
             debug::log 'g_keymap_execute: %q' "$1"
             ;;
         *) ;;
     esac
+}
+
+function key::start_tail_mode() {
+    timer::register tail_mode key::_tail_mode_handle
+    message::set_message \
+        1 \
+        'tailing...' \
+        'key::_msg_cond_tailing'
+    timer::invoke tail_mode 0
+}
+
+function key::_tail_mode_handle() {
+    declare -i filter_output_size=0
+    stream::get_filter_output_size filter_output_size
+    if (( g_ui_list_picking_pos != filter_output_size )); then
+        ui::list::pick_to "$filter_output_size"
+        local picking_text=''
+        ui::list::get_picking_text picking_text \
+            && ui::editor::replace "$picking_text"
+    fi
+    timer::invoke tail_mode 0
+}
+
+function key::_msg_cond_tailing() {
+    if timer::is_register tail_mode ; then
+        return 0
+    else
+        return 1
+    fi
 }

@@ -5,7 +5,6 @@ picker_ui_list_loaded=x
 
 source "${PICKER_ROOT}/debug.sh"
 source "${PICKER_ROOT}/ui.sh"
-source "${PICKER_ROOT}/message.sh"
 source "${PICKER_ROOT}/stream.sh"
 #@META
 
@@ -17,7 +16,6 @@ declare -i _ui_list_visual_height=0
 declare -i _ui_list_data_index=0
 declare -A _ui_list_picked=()
 declare -i _ui_list_picked_count=0
-declare -i _ui_list_is_tail_mode=0
 _ui_list_last_last_line=''
 
 function ui::list::init() {
@@ -40,8 +38,12 @@ function ui::list::is_multi() {
 
 function ui::list::get_picked_list() {
     local -n l_get_picked_list_re="$1"
-    local l_get_picked_list_key=''
-    for l_get_picked_list_key in "${!_ui_list_picked[@]}"; do
+    declare -i l_get_picked_list_key=0
+    declare -i l_get_picked_list_len=0
+    stream::get_filter_output_size l_get_picked_list_len
+    for (( l_get_picked_list_key = 0; \
+        l_get_picked_list_key < l_get_picked_list_len; \
+        l_get_picked_list_key++ )); do
         if (( "${_ui_list_picked[$l_get_picked_list_key]}" )); then
             l_get_picked_list_re+=( \
                 "${g_stream_filter_output[$l_get_picked_list_key]}" \
@@ -72,7 +74,6 @@ function ui::list::pick_below() {
         ui::list::pick_above do_not_back
         return 0
     fi
-    ui::list::toggle_tail_mode 0
     declare -i pos="$g_ui_list_picking_pos"
     declare -i filter_output_size=0
     stream::get_filter_output_size filter_output_size
@@ -87,7 +88,6 @@ function ui::list::pick_above() {
         ui::list::pick_below do_not_back
         return 0
     fi
-    ui::list::toggle_tail_mode 0
     declare -i pos="$g_ui_list_picking_pos"
     declare -i filter_output_size=0
     stream::get_filter_output_size filter_output_size
@@ -191,10 +191,6 @@ function ui::list::lazy_refresh() {
     declare -i data_height=$(( filter_output_size - _ui_list_data_index ))
     utils::min height "$_ui_list_height" "$data_height"
     local last_line="${g_stream_filter_output[filter_output_size - 1]}"
-    if (( _ui_list_is_tail_mode )) \
-        && (( g_ui_list_picking_pos != filter_output_size )); then
-        ui::list::pick_to "$filter_output_size"
-    fi
     if (( height != _ui_list_visual_height )) \
         || [[ "$last_line" != "$_ui_list_last_last_line" \
             && "$data_height" -le "$_ui_list_height" ]]; then
@@ -231,28 +227,4 @@ function ui::list::_write_line() {
         "$sign_picking" \
         "$sign_picked" \
         "${g_stream_filter_output[data_i]}"
-}
-
-function ui::list::toggle_tail_mode() {
-    declare -i last_tail_mode="$_ui_list_is_tail_mode"
-    if [[ -n "$1" ]]; then # has argument
-        _ui_list_is_tail_mode="$1"
-    else
-        utils::reverse _ui_list_is_tail_mode
-    fi
-    if (( last_tail_mode != _ui_list_is_tail_mode )) \
-        && (( _ui_list_is_tail_mode )); then
-        message::set_message \
-            1 \
-            'tailing...' \
-            'ui::list::_msg_cond_tailling'
-    fi
-}
-
-function ui::list::_msg_cond_tailling() {
-    if (( _ui_list_is_tail_mode )); then
-        return 0
-    else
-        return 1
-    fi
 }

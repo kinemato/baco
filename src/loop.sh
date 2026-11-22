@@ -41,7 +41,7 @@ function loop::start() {
     ui::editor::init
     ui::editor::accept
     timer::invoke refresh_filter 0
-    (( g_opt_is_tail_mode )) && ui::list::toggle_tail_mode 1
+    (( g_opt_is_tail_mode )) && key::start_tail_mode
     debug::watch_start read_stdin
     while :; do
         loop::_task_trigger_timer
