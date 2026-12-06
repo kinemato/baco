@@ -6,6 +6,8 @@ picker_utils_loaded=x
 source "${PICKER_ROOT}/debug.sh"
 #@META
 
+declare -A _utils_width_cache=()
+
 function utils::die() {
     printf 'picker: ' >&2
     # shellcheck disable=SC2059
@@ -100,6 +102,88 @@ function utils::replace() {
     return 0
 }
 
-function utils::shrink_lines() {
-    : # TODO shrink all line width to size($1)
+function utils::seg() {
+    # shellcheck disable=SC2178
+    local -n l_seg_re="$1"
+    l_seg_re=()
+    local l_seg_c='' l_seg_s="$2" l_seg_cluster=''
+    declare -i l_seg_i=0 l_seg_code=0 l_seg_last_code=0 l_seg_2th_last_code=0
+    for (( l_seg_i = 0; l_seg_i < "${#l_seg_s}"; l_seg_i++ )); do
+        l_seg_c="${l_seg_s:l_seg_i:1}"
+        printf -v l_seg_code '%d' "$l_seg_c"
+        printf -v l_seg_last_code '%d' "${l_seg_cluster: -1}"
+        printf -v l_seg_2th_last_code '%d' "${l_seg_cluster: -2:1}"
+        # last cluster end with zero-width ligature
+        if (( l_seg_last_code == 0x200D )); then
+            l_seg_cluster+="$l_seg_c"
+            continue
+        fi
+        # regional indicator symbols
+        if ((
+            (l_seg_code >= 0x1F1E6 && l_seg_code <= 0x1F1FF)
+            && (l_seg_last_code >= 0x1F1E6 && l_seg_last_code <= 0x1F1FF)
+            && !(l_seg_2th_last_code >= 0x1F1E6 && l_seg_2th_last_code <= 0x1F1FF)
+        )); then
+            l_seg_cluster+="$l_seg_c"
+            continue
+        fi
+        if (( l_seg_code == 0x200D
+            || l_seg_code == 0x20E3
+            || (l_seg_code >= 0x0300 && l_seg_code <= 0x036F)
+            || (l_seg_code >= 0x1AB0 && l_seg_code <= 0x1AFF)
+            || (l_seg_code >= 0x1DC0 && l_seg_code <= 0x1DFF)
+            || (l_seg_code >= 0x20D0 && l_seg_code <= 0x20FF)
+            || (l_seg_code >= 0xFE20 && l_seg_code <= 0xFE2F)
+            || (l_seg_code >= 0xFE00 && l_seg_code <= 0xFE0F)
+            || (l_seg_code >= 0x1F3FB && l_seg_code <= 0x1F3FF) )); then
+            l_seg_cluster+="$l_seg_c"
+            continue
+        fi
+        [[ -n "$l_seg_cluster" ]] \
+            && l_seg_re+=( "$l_seg_cluster" )
+        l_seg_cluster="$l_seg_c"
+    done
+    [[ -n "$l_seg_cluster" ]] \
+        && l_seg_re+=( "$l_seg_cluster" )
+}
+
+function utils::width() {
+    local l_width_s="$2" l_width_c=''
+    declare -i l_width_w=0 l_width_code=0
+    declare -a l_width_list=()
+    local l_width_fix2='⌚⌛〈〉⏩⏪⏫⏬⏰⏳◽◾☔☕♈♉♊♋♌♍♎♏♐♑♒♓♿⚓⚡⚪⚫⚽⚾⛄⛅⛎⛔⛪⛲⛳⛵⛺⛽✅✊✋✨❌❎❓❔❕❗➕➖➗➰➿⬛⬜⭐⭕'
+    if [[ "$l_width_s" =~ ^[\ -~]*$ ]]; then # pure ascii
+        printf -v "$1" '%d' "${#l_width_s}"
+        return 0
+    fi
+    if [[ -n "${_utils_width_cache[$l_width_s]}" ]]; then
+        printf -v "$1" '%d' "${_utils_width_cache[$l_width_s]}"
+        return 0
+    fi
+    utils::seg l_width_list "$l_width_s"
+    for l_width_c in "${l_width_list[@]}"; do
+        printf -v l_width_code '%d' "${l_width_c:0:1}"
+        if (( (l_width_code >= 0x1100 && l_width_code <= 0x115F)
+            || (l_width_code >= 0xAC00 && l_width_code <= 0xD7A3)
+            || (l_width_code >= 0x2E80 && l_width_code <= 0xA4CF && l_width_code != 0x303F)
+            || (l_width_code >= 0xF900 && l_width_code <= 0xFAFF)
+            || (l_width_code >= 0xFE30 && l_width_code <= 0xFE6F)
+            || (l_width_code >= 0x20000 && l_width_code <= 0x3FFFD)
+            || (l_width_code >= 0xFF01 && l_width_code <= 0xFF60)
+            || (l_width_code >= 0xFFE0 && l_width_code <= 0xFFE6)
+            || (l_width_code >= 0x1F1E6 && l_width_code <= 0x1F1FF)
+            || (l_width_code >= 0x1F300 && l_width_code <= 0x1F64F)
+            || (l_width_code >= 0x1F680 && l_width_code <= 0x1F6FF)
+            || (l_width_code >= 0x1F7E0 && l_width_code <= 0x1F7EB)
+            || (l_width_code >= 0x1F900 && l_width_code <= 0x1FAFF)
+            || (l_width_code >= 0x1F191 && l_width_code <= 0x1F19A) )) \
+            || [[ "$l_width_c" == *$'\uFE0F'* ]] \
+            || [[ $l_width_fix2 == *"${l_width_c:0:1}"* ]]; then
+            l_width_w+=2
+        else
+            l_width_w+=1
+        fi
+    done
+    _utils_width_cache["$l_width_s"]="$l_width_w"
+    printf -v "$1" '%d' "$l_width_w"
 }
