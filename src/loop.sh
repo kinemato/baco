@@ -40,6 +40,8 @@ function loop::start() {
     ui::banner::init
     ui::editor::init
     ui::editor::accept
+    ui::editor::update_query
+    ui::editor::cursor_end
     timer::invoke refresh_filter 0
     (( g_opt_is_tail_mode )) && key::start_tail_mode
     debug::watch_start read_stdin

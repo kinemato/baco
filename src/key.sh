@@ -92,7 +92,7 @@ function key::_handle_keys() {
         $g_keymap_edit_input)
             debug::log 'g_keymap_edit_input: %q' "$1"
             ui::editor::input "$1"
-            timer::invoke refresh_filter 25
+            timer::invoke refresh_filter 15
             ;;
         $g_keymap_confirm)
             debug::log 'g_keymap_confirm: %q' "$1"
@@ -108,6 +108,7 @@ function key::_handle_keys() {
                 done
                 printf '%s\n' "${re[@]}"
             else
+                ui::editor::drain_input_buf
                 printf '%s' "$g_ui_input"
             fi
             exit 0
@@ -161,29 +162,39 @@ function key::_handle_keys() {
             ;;
         $g_keymap_edit_del_word)
             debug::log 'g_keymap_edit_del_word: %q' "$1"
+            ui::editor::del_word \
+                && timer::invoke refresh_filter 15
             ;;
         $g_keymap_edit_del_line)
             debug::log 'g_keymap_edit_del_line: %q' "$1"
+            ui::editor::del_line \
+                && timer::invoke refresh_filter 15
             ;;
         $g_keymap_edit_back)
             debug::log 'g_keymap_edit_back: %q' "$1"
+            ui::editor::cursor_back
             ;;
         $g_keymap_edit_forward)
             debug::log 'g_keymap_edit_forward: %q' "$1"
+            ui::editor::cursor_foward
             ;;
         $g_keymap_edit_home)
             debug::log 'g_keymap_edit_home: %q' "$1"
+            ui::editor::cursor_home
             ;;
         $g_keymap_edit_end)
             debug::log 'g_keymap_edit_end: %q' "$1"
+            ui::editor::cursor_end
             ;;
         $g_keymap_edit_backspace)
             debug::log 'g_keymap_edit_backspace: %q' "$1"
-            ui::editor::backspace && \
-                timer::invoke refresh_filter 25
+            ui::editor::backspace \
+                && timer::invoke refresh_filter 15
             ;;
         $g_keymap_edit_delete)
             debug::log 'g_keymap_edit_delete: %q' "$1"
+            ui::editor::delete \
+                && timer::invoke refresh_filter 15
             ;;
         $g_keymap_multi_toggle)
             debug::log 'g_keymap_multi_toggle: %q' "$1"

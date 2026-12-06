@@ -8,9 +8,14 @@ source "${PICKER_ROOT}/ui.sh"
 #@META
 
 _ui_editor_origin_input=''
+_ui_editor_input_buf=''
 declare -i _ui_editor_pos=0
-declare -i _ui_editor_width=0
-declare -i _ui_editor_is_input_change=0
+declare -i _ui_editor_is_query_change=0
+declare -i _ui_editor_is_cursor_move=0
+
+declare -a _ui_editor_query=( '' )
+declare -i _ui_editor_index=0
+declare -i _ui_editor_shift=0
 
 function ui::editor::init() {
     if (( g_opt_is_top_to_bottom )); then
@@ -18,36 +23,137 @@ function ui::editor::init() {
     else
         _ui_editor_pos=g_ui_height
     fi
-    _ui_editor_width=$(( g_ui_width - "${#g_ui_ps2}" ))
-    _ui_editor_is_input_change=1
+    utils::width _ui_editor_shift "$g_ui_ps2"
+    _ui_editor_is_query_change=1
 }
 
 function ui::editor::replace() {
+    ui::editor::drain_input_buf
     ui::editor::get_repleced_text g_ui_input "$1"
-    _ui_editor_is_input_change=1
+    ui::editor::update_query
+    _ui_editor_is_query_change=1
 }
 
 function ui::editor::input() {
-    g_ui_input+="$1"
-    _ui_editor_origin_input="$g_ui_input"
-    _ui_editor_is_input_change=1
+    _ui_editor_input_buf+="$1"
+    _ui_editor_is_query_change=1
 }
 
 function ui::editor::accept() {
+    ui::editor::drain_input_buf
     _ui_editor_origin_input="$g_ui_input"
 }
 
 function ui::editor::abort() {
+    _ui_editor_input_buf=''
     g_ui_input="$_ui_editor_origin_input"
-    _ui_editor_is_input_change=1
+    ui::editor::update_query
+    _ui_editor_is_query_change=1
+}
+
+function ui::editor::delete() {
+    ui::editor::drain_input_buf
+    declare -i i="$_ui_editor_index"
+    (( i + 1 == "${#_ui_editor_query[@]}" )) && return 1
+    unset "_ui_editor_query[$i]"
+    _ui_editor_query=( "${_ui_editor_query[@]}" )
+    local IFS=''
+    g_ui_input="${_ui_editor_query[*]}"
+    _ui_editor_origin_input="$g_ui_input"
+    _ui_editor_is_query_change=1
 }
 
 function ui::editor::backspace() {
-    [[ -z "$g_ui_input" ]] && return 1
-    g_ui_input="${g_ui_input%?}"
+    ui::editor::drain_input_buf
+    (( _ui_editor_index == 0 )) && return 1
+    (( _ui_editor_index-- ))
+    unset "_ui_editor_query[$_ui_editor_index]"
+    _ui_editor_query=( "${_ui_editor_query[@]}" )
+    local IFS=''
+    g_ui_input="${_ui_editor_query[*]}"
     _ui_editor_origin_input="$g_ui_input"
-    _ui_editor_is_input_change=1
-    return 0
+    _ui_editor_is_query_change=1
+}
+
+function ui::editor::del_word() {
+    ui::editor::drain_input_buf
+    declare -i i=$(( _ui_editor_index - 1 )) is_blank=0
+    local div='!"#$%&'\''()*+,./:;<=>?@[\^`{|}~'
+    while (( i >= 0 )); do
+        if [[ "${_ui_editor_query[i]}" == *["$div"]* ]]; then
+            if (( i == _ui_editor_index - 1 )); then
+                unset "_ui_editor_query[$i]"
+                break
+            else
+                (( i++ ))
+                break
+            fi
+        elif [[ "${_ui_editor_query[i]}" =~ ^[[:blank:]]*$ ]]; then
+            (( i == _ui_editor_index - 1 )) \
+                && is_blank=1
+            if (( is_blank )); then
+                unset "_ui_editor_query[$i]"
+            else
+                (( i++ ))
+                break
+            fi
+        else
+            if (( is_blank )); then
+                (( i++ ))
+                break
+            else
+                unset "_ui_editor_query[$i]"
+            fi
+        fi
+        (( i-- ))
+    done
+    utils::max i 0 "$i"
+    _ui_editor_index="$i"
+    _ui_editor_query=( "${_ui_editor_query[@]}" )
+    local IFS=''
+    g_ui_input="${_ui_editor_query[*]}"
+    _ui_editor_origin_input="$g_ui_input"
+    _ui_editor_is_query_change=1
+}
+
+function ui::editor::del_line() {
+    ui::editor::drain_input_buf
+    declare -i i="$_ui_editor_index"
+    while (( i-- > 0 )); do
+        unset "_ui_editor_query[$i]"
+    done
+    _ui_editor_index=0
+    _ui_editor_query=( "${_ui_editor_query[@]}" )
+    local IFS=''
+    g_ui_input="${_ui_editor_query[*]}"
+    _ui_editor_origin_input="$g_ui_input"
+    _ui_editor_is_query_change=1
+}
+
+function ui::editor::cursor_back() {
+    ui::editor::drain_input_buf
+    utils::max _ui_editor_index 0 $(( _ui_editor_index - 1 ))
+    _ui_editor_is_cursor_move=1
+}
+
+function ui::editor::cursor_foward() {
+    ui::editor::drain_input_buf
+    utils::min _ui_editor_index \
+        $(( "${#_ui_editor_query[@]}" - 1 )) \
+        $(( _ui_editor_index + 1 ))
+    _ui_editor_is_cursor_move=1
+}
+
+function ui::editor::cursor_home() {
+    ui::editor::drain_input_buf
+    _ui_editor_index=0
+    _ui_editor_is_cursor_move=1
+}
+
+function ui::editor::cursor_end() {
+    ui::editor::drain_input_buf
+    _ui_editor_index=$(( "${#_ui_editor_query[@]}" - 1 ))
+    _ui_editor_is_cursor_move=1
 }
 
 function ui::editor::refresh() {
@@ -55,12 +161,24 @@ function ui::editor::refresh() {
     ui::writef '%s%s' \
         "$g_ui_ps2" \
         "$g_ui_input"
-    _ui_editor_is_input_change=0
+    declare -i pos=1 i=0 w=0
+    for (( i = 0; i < _ui_editor_index; i++ )); do
+        utils::width w "${_ui_editor_query[i]}"
+        pos+="$w"
+    done
+    pos+="$_ui_editor_shift"
+    ui::move "$_ui_editor_pos" "$pos"
+    _ui_editor_is_query_change=0
+    _ui_editor_is_cursor_move=0
+    debug::log 'ui::editor::refresh: query: [%s]' "${_ui_editor_query[*]}"
+    debug::log 'ui::editor::refresh: index: %d' "$_ui_editor_index"
 }
 
 function ui::editor::lazy_refresh() {
-    if (( _ui_editor_is_input_change )) \
+    if (( _ui_editor_is_query_change )) \
+        || (( _ui_editor_is_cursor_move )) \
         || (( _ui_editor_pos != g_ui_cursor_row )); then
+        ui::editor::drain_input_buf
         ui::editor::refresh
     fi
 }
@@ -79,4 +197,26 @@ function ui::editor::get_repleced_text() {
         l_get_replaced_text="$PICKER_REPLACE_RESULT"
     fi
     printf -v "$1" '%s' "$l_get_replaced_text"
+}
+
+function ui::editor::update_query() {
+    declare -i last_l="${#_ui_editor_query[@]}" new_l=0
+    utils::seg _ui_editor_query "$g_ui_input"
+    _ui_editor_query+=( '' )
+    new_l="${#_ui_editor_query[@]}"
+    if (( new_l > last_l )); then
+        _ui_editor_index+=$(( new_l - last_l ))
+    fi
+    utils::min _ui_editor_index "$_ui_editor_index" $(( new_l - 1 ))
+}
+
+function ui::editor::drain_input_buf() {
+    [[ -z "$_ui_editor_input_buf" ]] && return 0
+    declare -a arr_left=( "${_ui_editor_query[@]:0:$_ui_editor_index}" )
+    declare -a arr_right=( "${_ui_editor_query[@]:$_ui_editor_index}" )
+    local IFS=''
+    g_ui_input="${arr_left[*]}${_ui_editor_input_buf}${arr_right[*]}"
+    _ui_editor_origin_input="$g_ui_input"
+    _ui_editor_input_buf=''
+    ui::editor::update_query
 }

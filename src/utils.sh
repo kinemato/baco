@@ -110,9 +110,9 @@ function utils::seg() {
     declare -i l_seg_i=0 l_seg_code=0 l_seg_last_code=0 l_seg_2th_last_code=0
     for (( l_seg_i = 0; l_seg_i < "${#l_seg_s}"; l_seg_i++ )); do
         l_seg_c="${l_seg_s:l_seg_i:1}"
-        printf -v l_seg_code '%d' "$l_seg_c"
-        printf -v l_seg_last_code '%d' "${l_seg_cluster: -1}"
-        printf -v l_seg_2th_last_code '%d' "${l_seg_cluster: -2:1}"
+        printf -v l_seg_code '%d' "'$l_seg_c"
+        printf -v l_seg_last_code '%d' "'${l_seg_cluster: -1}"
+        printf -v l_seg_2th_last_code '%d' "'${l_seg_cluster: -2:1}"
         # last cluster end with zero-width ligature
         if (( l_seg_last_code == 0x200D )); then
             l_seg_cluster+="$l_seg_c"
@@ -164,7 +164,7 @@ function utils::width() {
     fi
     utils::seg l_width_list "$l_width_s"
     for l_width_c in "${l_width_list[@]}"; do
-        printf -v l_width_code '%d' "${l_width_c:0:1}"
+        printf -v l_width_code '%d' "'${l_width_c:0:1}"
         if (( (l_width_code >= 0x1100 && l_width_code <= 0x115F)
             || (l_width_code >= 0xAC00 && l_width_code <= 0xD7A3)
             || (l_width_code >= 0x2E80 && l_width_code <= 0xA4CF && l_width_code != 0x303F)
