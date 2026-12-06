@@ -77,6 +77,7 @@ function ui::editor::backspace() {
 
 function ui::editor::del_word() {
     ui::editor::drain_input_buf
+    (( _ui_editor_index == 0 )) && return 1
     declare -i i=$(( _ui_editor_index - 1 )) is_blank=0
     local div='!"#$%&'\''()*+,./:;<=>?@[\^`{|}~'
     while (( i >= 0 )); do
@@ -118,6 +119,7 @@ function ui::editor::del_word() {
 
 function ui::editor::del_line() {
     ui::editor::drain_input_buf
+    (( _ui_editor_index == 0 )) && return 1
     declare -i i="$_ui_editor_index"
     while (( i-- > 0 )); do
         unset "_ui_editor_query[$i]"
@@ -157,6 +159,7 @@ function ui::editor::cursor_end() {
 }
 
 function ui::editor::refresh() {
+    # TODO cursor shift window
     ui::mv_cl "$_ui_editor_pos"
     ui::writef '%s%s' \
         "$g_ui_ps2" \
