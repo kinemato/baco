@@ -98,15 +98,13 @@ function key::_handle_keys() {
             debug::log 'g_keymap_confirm: %q' "$1"
             ui::close
             if ui::list::is_multi; then
-                declare -a picked re
-                re=()
+                declare -a picked
                 ui::list::get_picked_list picked
                 local v='' replaced=''
                 for v in "${picked[@]}"; do
                     ui::editor::get_repleced_text replaced "$v"
-                    re+=( "$replaced" )
+                    printf '%s\n' "$replaced"
                 done
-                printf '%s\n' "${re[@]}"
             else
                 ui::editor::drain_input_buf
                 printf '%s' "$g_ui_input"
