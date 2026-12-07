@@ -29,7 +29,7 @@ function ui::editor::init() {
 
 function ui::editor::replace() {
     ui::editor::drain_input_buf
-    ui::editor::get_repleced_text g_ui_input "$1"
+    ui::editor::get_replaced_text g_ui_input "$1"
     ui::editor::update_query
     _ui_editor_is_query_change=1
 }
@@ -138,7 +138,7 @@ function ui::editor::cursor_back() {
     _ui_editor_is_cursor_move=1
 }
 
-function ui::editor::cursor_foward() {
+function ui::editor::cursor_forward() {
     ui::editor::drain_input_buf
     utils::min _ui_editor_index \
         $(( "${#_ui_editor_query[@]}" - 1 )) \
@@ -186,16 +186,16 @@ function ui::editor::lazy_refresh() {
     fi
 }
 
-function ui::editor::get_repleced_text() {
+function ui::editor::get_replaced_text() {
     local l_get_replaced_text=''
     if (( g_opt_is_pattern_mode )); then
-        debug::log 'ui::editor::get_repleced_text: by pattern [%s]' "$g_opt_replace_pattern"
+        debug::log 'ui::editor::get_replaced_text: by pattern [%s]' "$g_opt_replace_pattern"
         utils::replace l_get_replaced_text \
             "$g_opt_replace_pattern" \
             "$_ui_editor_origin_input" \
             "$2"
     else
-        debug::log 'ui::editor::get_repleced_text: by command [%s]' "$g_opt_replace_command"
+        debug::log 'ui::editor::get_replaced_text: by command [%s]' "$g_opt_replace_command"
         "$g_opt_replace_command" "$_ui_editor_origin_input" "$2"
         l_get_replaced_text="$PICKER_REPLACE_RESULT"
     fi

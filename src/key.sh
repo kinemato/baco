@@ -102,7 +102,7 @@ function key::_handle_keys() {
                 ui::list::get_picked_list picked
                 local v='' replaced=''
                 for v in "${picked[@]}"; do
-                    ui::editor::get_repleced_text replaced "$v"
+                    ui::editor::get_replaced_text replaced "$v"
                     printf '%s\n' "$replaced"
                 done
             else
@@ -174,7 +174,7 @@ function key::_handle_keys() {
             ;;
         $g_keymap_edit_forward)
             debug::log 'g_keymap_edit_forward: %q' "$1"
-            ui::editor::cursor_foward
+            ui::editor::cursor_forward
             ;;
         $g_keymap_edit_home)
             debug::log 'g_keymap_edit_home: %q' "$1"
