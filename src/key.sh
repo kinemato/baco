@@ -41,7 +41,7 @@ function key::_read_tty_in() {
         return "$?"
     fi
     local l_read_tty_in_keys=''
-    IFS= read -d '' -r -t "$l_read_tty_in_t" l_read_tty_in_keys <&"$g_tty"
+    IFS= read -r -t "$l_read_tty_in_t" l_read_tty_in_keys <&"$g_tty"
     printf -v "$1" '%s' "$l_read_tty_in_keys"
     if [[ -n "$l_read_tty_in_keys" ]]; then
         debug::log 'key::_read_tty_in block: [%q]' "$l_read_tty_in_keys"
@@ -96,6 +96,7 @@ function key::_handle_keys() {
             ;;
         $g_keymap_confirm)
             debug::log 'g_keymap_confirm: %q' "$1"
+            ui::editor::drain_input_buf
             ui::close
             if ui::list::is_multi; then
                 declare -a picked
@@ -106,7 +107,6 @@ function key::_handle_keys() {
                     printf '%s\n' "$replaced"
                 done
             else
-                ui::editor::drain_input_buf
                 printf '%s' "$g_ui_input"
             fi
             exit 0

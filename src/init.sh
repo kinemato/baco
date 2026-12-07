@@ -136,8 +136,8 @@ function init::_keymap() {
     g_keymap_accept=$'@(\cY|\t)'
     g_keymap_abort=$'+(\e|\cG)' # use + instead of @, for when someone presses ESC as fast as SUPERMAN
     g_keymap_execute=$'@(\ex)'
-    g_keymap_pick_below=$'@(\cN|\cJ|\e\[B)'
-    g_keymap_pick_above=$'@(\cP|\cK|\e\[A)'
+    g_keymap_pick_below=$'@(\cN|\e\[B)'
+    g_keymap_pick_above=$'@(\cP|\e\[A)'
     g_keymap_pick_page_down=$'@(\e\[6~|\ed)'
     g_keymap_pick_page_up=$'@(\e\[5~|\eu)'
     g_keymap_edit_input='[[:print:]]'
