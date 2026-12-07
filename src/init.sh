@@ -77,25 +77,7 @@ function init::_escape_sequence() {
     if command -v tput >/dev/null 2>&1; then
         g_esc_dec_screen_open=$(tput smcup 2>/dev/null)
         g_esc_dec_screen_close=$(tput rmcup 2>/dev/null)
-        g_esc_dec_autowrap_on=$(tput smam 2>/dev/null)
-        g_esc_dec_autowrap_off=$(tput rmam 2>/dev/null)
-        g_esc_dec_show_cursor=$(tput cnorm 2>/dev/null)
-        g_esc_dec_hide_cursor=$(tput civis 2>/dev/null)
-        g_esc_csi_clear_to_eol=$(tput el 2>/dev/null)
-        g_esc_csi_clear_to_eos=$(tput ed 2>/dev/null)
-        g_esc_csi_report_cursor_pos=$(tput u7 2>/dev/null)
-        g_esc_sgr_reset=$(tput sgr0 2>/dev/null)
-        g_esc_sgr_bold=$(tput bold 2>/dev/null)
-        g_esc_sgr_underscore=$(tput smul 2>/dev/null)
-        g_esc_sgr_reverse=$(tput rev 2>/dev/null)
     fi
-
-    # Use - instead of :- for the following behavior considerations:
-    # When tput is unavailable: fall back to ANSI sequence
-    # When tput is available but the output is empty
-    #     (the terminal explicitly does not support alternate screens):
-    #     keep it empty
-    # tput is available and outputs normally: retain the value of tput
     g_esc_dec_screen_open=${g_esc_dec_screen_open-$'\e[?1049h'}
     g_esc_dec_screen_close=${g_esc_dec_screen_close-$'\e[?1049l'}
 
