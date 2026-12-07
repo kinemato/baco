@@ -186,13 +186,13 @@ function utils::width() {
             || (l_width_code >= 0x7F && l_width_code < 0xA0)
             || l_width_code == 0xFEFF
             || (l_width_code >= 0x200B && l_width_code <= 0x200F)
-            || l_seg_code == 0x20E3
-            || (l_seg_code >= 0x0300 && l_seg_code <= 0x036F)
-            || (l_seg_code >= 0x1AB0 && l_seg_code <= 0x1AFF)
-            || (l_seg_code >= 0x1DC0 && l_seg_code <= 0x1DFF)
-            || (l_seg_code >= 0x20D0 && l_seg_code <= 0x20FF)
-            || (l_seg_code >= 0xFE20 && l_seg_code <= 0xFE2F)
-            || (l_seg_code >= 0xFE00 && l_seg_code <= 0xFE0F)
+            || l_width_code == 0x20E3
+            || (l_width_code >= 0x0300 && l_width_code <= 0x036F)
+            || (l_width_code >= 0x1AB0 && l_width_code <= 0x1AFF)
+            || (l_width_code >= 0x1DC0 && l_width_code <= 0x1DFF)
+            || (l_width_code >= 0x20D0 && l_width_code <= 0x20FF)
+            || (l_width_code >= 0xFE20 && l_width_code <= 0xFE2F)
+            || (l_width_code >= 0xFE00 && l_width_code <= 0xFE0F)
             || l_width_code == 0x3099
             || l_width_code == 0x309A
             || (l_width_code >= 0x1F3FB && l_width_code <= 0x1F3FF) )); then
