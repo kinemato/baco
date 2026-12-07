@@ -41,7 +41,7 @@ function key::_read_tty_in() {
         return "$?"
     fi
     local l_read_tty_in_keys=''
-    IFS= read -r -t "$l_read_tty_in_t" l_read_tty_in_keys <&"$g_tty"
+    IFS= read -d '' -r -t "$l_read_tty_in_t" l_read_tty_in_keys <&"$g_tty"
     printf -v "$1" '%s' "$l_read_tty_in_keys"
     if [[ -n "$l_read_tty_in_keys" ]]; then
         debug::log 'key::_read_tty_in block: [%q]' "$l_read_tty_in_keys"
