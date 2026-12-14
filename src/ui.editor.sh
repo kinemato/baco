@@ -10,12 +10,14 @@ source "${PICKER_ROOT}/ui.sh"
 _ui_editor_origin_input=''
 _ui_editor_input_buf=''
 declare -i _ui_editor_pos=0
-declare -i _ui_editor_is_query_change=0
-declare -i _ui_editor_is_cursor_move=0
+declare -i _ui_editor_shift=0
+declare -i _ui_editor_is_query_change=1
+declare -i _ui_editor_is_cursor_move=1
 
 declare -a _ui_editor_query=( '' )
 declare -i _ui_editor_index=0
-declare -i _ui_editor_shift=0
+declare -i _ui_editor_cursor_window_index=0
+declare -i _ui_editor_cursor_pos=1
 
 function ui::editor::init() {
     if (( g_opt_is_top_to_bottom )); then
@@ -159,30 +161,54 @@ function ui::editor::cursor_end() {
 }
 
 function ui::editor::refresh() {
-    # TODO cursor shift window
     ui::mv_cl "$_ui_editor_pos"
-    ui::writef '%s%s' \
+    local IFS=''
+    ui::writef '%s%s ' \
         "$g_ui_ps2" \
-        "$g_ui_input"
-    declare -i pos=1 i=0 w=0
-    for (( i = 0; i < _ui_editor_index; i++ )); do
-        utils::width w "${_ui_editor_query[i]}"
-        pos+="$w"
+        "${_ui_editor_query[*]:$_ui_editor_cursor_window_index}"
+    ui::move "$_ui_editor_pos" "$_ui_editor_cursor_pos"
+}
+
+function ui::editor::refresh_cursor() {
+    if (( _ui_editor_index < _ui_editor_cursor_window_index )); then
+        _ui_editor_cursor_pos=$(( _ui_editor_shift + 1 ))
+        _ui_editor_cursor_window_index=_ui_editor_index
+        _ui_editor_is_query_change=1
+        return
+    fi
+    declare -i w=0 w_cur=0 w_max=$(( g_ui_width - _ui_editor_shift - 1 ))
+    declare -i i="$_ui_editor_cursor_window_index"
+    for (( i="$_ui_editor_cursor_window_index"; i < _ui_editor_index; i++ )); do
+        utils::width w_cur "${_ui_editor_query[$i]}"
+        w+="$w_cur"
+        while (( w >= w_max && _ui_editor_cursor_window_index < i)); do
+            utils::width w_cur "${_ui_editor_query[$_ui_editor_cursor_window_index]}"
+            w=$(( w - w_cur ))
+            _ui_editor_cursor_window_index+=1
+            _ui_editor_is_query_change=1
+        done
     done
-    pos+="$_ui_editor_shift"
-    ui::move "$_ui_editor_pos" "$pos"
-    _ui_editor_is_query_change=0
-    _ui_editor_is_cursor_move=0
-    debug::log 'ui::editor::refresh: query: [%s]' "${_ui_editor_query[*]}"
-    debug::log 'ui::editor::refresh: index: %d' "$_ui_editor_index"
+    _ui_editor_cursor_pos=$(( _ui_editor_shift + w + 1 ))
+    if ! (( _ui_editor_is_query_change )); then
+        ui::move "$_ui_editor_pos" "$_ui_editor_cursor_pos"
+    fi
 }
 
 function ui::editor::lazy_refresh() {
-    if (( _ui_editor_is_query_change )) \
-        || (( _ui_editor_is_cursor_move )) \
-        || (( _ui_editor_pos != g_ui_cursor_row )); then
-        ui::editor::drain_input_buf
+    ui::editor::drain_input_buf
+    if (( _ui_editor_pos != g_ui_cursor_row )); then
+        ui::move "$_ui_editor_pos" "$_ui_editor_cursor_pos"
+    fi
+    if (( _ui_editor_is_cursor_move )) \
+        || (( _ui_editor_is_query_change )); then
+        ui::editor::refresh_cursor
+        _ui_editor_is_cursor_move=0
+    fi
+    if (( _ui_editor_is_query_change )); then
+        debug::log 'ui::editor::lazy_refresh: query: [%s]' "${_ui_editor_query[*]}"
+        debug::log 'ui::editor::lazy_refresh: index: %d' "$_ui_editor_index"
         ui::editor::refresh
+        _ui_editor_is_query_change=0
     fi
 }
 
