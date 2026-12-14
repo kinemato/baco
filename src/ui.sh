@@ -64,12 +64,12 @@ function ui::refresh_size() {
 
 function ui::open() {
     local LC_ALL=C reply=''
-
     ui::printf '%s' "$g_esc_csi_report_cursor_pos"
-    IFS= read -r -d R -t 0.5 reply <&"$g_tty"
-    reply=${reply##*"${g_esc}["}
-    g_ui_base_row="${reply%%;*}"
-    g_ui_base_col="${reply##*;}"
+    while ! [[ "$reply" =~ "${g_esc}["([0-9]+)';'([0-9]+)$ ]]; do
+        IFS= read -r -d 'R' reply <&"$g_tty"
+    done
+    g_ui_base_row="${BASH_REMATCH[1]}"
+    g_ui_base_col="${BASH_REMATCH[2]}"
     if (( g_ui_base_col == 1 )); then
         (( g_ui_base_row-- ))
         g_ui_base_col=0
