@@ -25,7 +25,7 @@ function stream::read_stdin_block() {
     fi
     declare -i read_status=0
     local IFS=''
-    read -r -d '' -t 0.01 _stream_stdin_block
+    LC_ALL=C read -r -d '' -t 0.01 _stream_stdin_block
     read_status="$?"
     if [[ -n "$_stream_stdin_block" ]]; then
         _stream_stdin+=( "$_stream_stdin_block" )
@@ -36,7 +36,7 @@ function stream::read_stdin_block() {
         unset _stream_stdin
         debug::watch_stop read_stdin
     fi
-    # [[ -n "$_stream_stdin_block" ]] && debug::log 'stdin_block:\n%s' "$_stream_stdin_block"
+    # [[ -n "$_stream_stdin_block" ]] && debug::log 'stdin_block:[%q]' "$_stream_stdin_block"
 }
 
 function stream::read_filter_block() {
@@ -46,16 +46,17 @@ function stream::read_filter_block() {
     if (( g_stream_is_stdin_loading )); then
         if read -t 0 <&"$_stream_filter_out"; then
             # debug::log 'stream::read_filter_block: read when stdin loading'
-            IFS= read -r -d '' -t 0.01 filter_block \
+            IFS= LC_ALL=C read -r -d '' -t 0.01 filter_block \
                 <&"$_stream_filter_out"
             read_status="$?"
         fi
     else
         # debug::log 'stream::read_filter_block: read when stdin loaded'
-        IFS= read -r -d '' -t 0.01 filter_block \
+        IFS= LC_ALL=C read -r -d '' -t 0.01 filter_block \
             <&"$_stream_filter_out"
         read_status="$?"
     fi
+    # debug::log 'filter_block: [%q]' "$filter_block"
     stream::_tidy_filter_block "$filter_block"
     stream::_write_filter_in
     if (( read_status == 1 )); then # EOF
@@ -152,7 +153,7 @@ function stream::_filter_proc() {
         {
             printf '%s' "${_stream_stdin[*]}"
             while :; do
-                read -r -d '' -t 0.01 block
+                LC_ALL=C read -r -d '' -t 0.01 block
                 read_status="$?"
                 printf '%s' "$block"
                 # debug::log 'stream::_filter_proc: block:\n%s' "$block"
