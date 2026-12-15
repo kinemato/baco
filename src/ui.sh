@@ -97,7 +97,7 @@ function ui::close() {
     (( _ui_is_opened )) || return 0
     ui::overwrite ""
     ui::move 1
-    ui::write "$g_esc_csi_clear_to_eos"
+    ui::write "${g_esc_sgr_reset}${g_esc_csi_clear_to_eos}"
     (( g_opt_height )) \
         || ui::write "$g_esc_dec_screen_close"
     ui::write "$g_esc_dec_autowrap_on"
