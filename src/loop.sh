@@ -16,10 +16,10 @@ source "${PICKER_ROOT}/timer.sh"
 timer::register refresh_filter 'loop::_timer_handle_refresh_filter'
 
 function loop::_timer_handle_refresh_filter() {
-    debug::log 'loop _timer_handle'
     ui::list::leave
-    ui::editor::abort
     ui::list::clear_picked
+    ui::list::clear
+    ui::editor::abort
     stream::run_filter
     message::set_message \
         0 \

@@ -13,7 +13,7 @@ source "${PICKER_ROOT}/stream.sh"
 declare -i _ui_list_pos=0
 declare -i _ui_list_height=0
 declare -i _ui_list_visual_height=0
-declare -i _ui_list_data_index=0
+declare -i _ui_list_data_window_index=0
 declare -A _ui_list_picked=()
 declare -i _ui_list_picked_count=0
 _ui_list_last_last_line=''
@@ -25,7 +25,7 @@ function ui::list::init() {
         _ui_list_pos=1
     fi
     _ui_list_height=$(( g_ui_height - 2 ))
-    ui::list::refresh
+    ui::list::_refresh
 }
 
 function ui::list::is_multi() {
@@ -67,7 +67,7 @@ function ui::list::get_picking_text() {
 function ui::list::leave() {
     declare -i last_pos="$g_ui_list_picking_pos"
     g_ui_list_picking_pos=0
-    ui::list::refresh_line "$last_pos"
+    ui::list::_refresh_line "$last_pos"
 }
 
 function ui::list::pick_below() {
@@ -128,8 +128,8 @@ function ui::list::pick_page_up() {
 function ui::list::pick_to() {
     declare -i last_pos="$g_ui_list_picking_pos"
     g_ui_list_picking_pos="$1"
-    ui::list::refresh_line "$last_pos"
-    ui::list::refresh_line "$g_ui_list_picking_pos"
+    ui::list::_refresh_line "$last_pos"
+    ui::list::_refresh_line "$g_ui_list_picking_pos"
 }
 
 function ui::list::toggle() {
@@ -144,10 +144,10 @@ function ui::list::toggle() {
                 _ui_list_picked[$i]=1
             done
             _ui_list_picked_count="$filter_output_size"
-            ui::list::refresh
+            ui::list::_refresh
         else # unselect all
             ui::list::clear_picked
-            ui::list::refresh
+            ui::list::_refresh
         fi
     else
         utils::reverse "_ui_list_picked[$picking_index]"
@@ -156,7 +156,7 @@ function ui::list::toggle() {
         else
             (( _ui_list_picked_count-- ))
         fi
-        ui::list::refresh_line "$g_ui_list_picking_pos"
+        ui::list::_refresh_line "$g_ui_list_picking_pos"
     fi
 }
 
@@ -168,18 +168,19 @@ function ui::list::clear_picked() {
     _ui_list_picked_count=0
 }
 
-function ui::list::refresh_line() {
+function ui::list::_refresh_line() {
     declare -i pos="$1"
     declare -i index=$(( pos - 1 ))
-    declare -i draw_i=$(( index - _ui_list_data_index ))
+    declare -i draw_i=$(( index - _ui_list_data_window_index ))
     if (( draw_i < 0 )) || (( draw_i >= _ui_list_height )); then
-        ui::list::refresh
+        ui::list::_refresh
         return 0
     fi
     ui::list::_write_line "$draw_i" "$index"
 }
 
-function ui::list::refresh() {
+function ui::list::_refresh() {
+    declare -i from="${1:-0}" to="${2:-$_ui_list_height}"
     declare -i i=0
     declare -i draw_i=0
     declare -i data_i=0
@@ -187,26 +188,28 @@ function ui::list::refresh() {
     declare -i filter_output_size=0
     stream::get_filter_output_size filter_output_size
 
-    (( _ui_list_data_index >= filter_output_size )) \
-        && _ui_list_data_index=0
+    (( _ui_list_data_window_index >= filter_output_size )) \
+        && _ui_list_data_window_index=0
 
-    (( "$picking_index" >= 0 )) \
-        && utils::min _ui_list_data_index \
-            "$_ui_list_data_index" \
+    (( picking_index >= 0 )) \
+        && utils::min _ui_list_data_window_index \
+            "$_ui_list_data_window_index" \
             "$picking_index"
 
-    utils::max _ui_list_data_index \
-        "$_ui_list_data_index" \
+    utils::max _ui_list_data_window_index \
+        "$_ui_list_data_window_index" \
         $(( g_ui_list_picking_pos - _ui_list_height ))
 
     utils::min _ui_list_visual_height \
         "$_ui_list_height" \
-        $(( filter_output_size - _ui_list_data_index ))
+        $(( filter_output_size - _ui_list_data_window_index ))
     _ui_list_last_last_line="${g_stream_filter_output[filter_output_size - 1]}"
 
-    for (( i = 0; i < _ui_list_height; i++ )); do
+    utils::max from 0 "$from"
+    utils::min to "$to" "$_ui_list_height"
+    for (( i = from; i < to; i++ )); do
         draw_i=$(( i ))
-        data_i=$(( _ui_list_data_index + i ))
+        data_i=$(( _ui_list_data_window_index + i ))
         ui::list::_write_line "$draw_i" "$data_i"
     done
 }
@@ -215,14 +218,20 @@ function ui::list::lazy_refresh() {
     declare -i height=0
     declare -i filter_output_size=0
     stream::get_filter_output_size filter_output_size
-    declare -i data_height=$(( filter_output_size - _ui_list_data_index ))
+    declare -i data_height=$(( filter_output_size - _ui_list_data_window_index ))
     utils::min height "$_ui_list_height" "$data_height"
     local last_line="${g_stream_filter_output[filter_output_size - 1]}"
     if (( height != _ui_list_visual_height )) \
         || [[ "$last_line" != "$_ui_list_last_last_line" \
             && "$data_height" -le "$_ui_list_height" ]]; then
-        ui::list::refresh
+        ui::list::_refresh $(( _ui_list_visual_height - 1 )) "$height"
     fi
+}
+
+function ui::list::clear() {
+    for (( i = 0; i < _ui_list_height; i++ )); do
+        ui::mv_cl $(( i + _ui_list_pos ))
+    done
 }
 
 function ui::list::_write_line() {

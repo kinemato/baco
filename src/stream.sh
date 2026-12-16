@@ -15,6 +15,7 @@ declare -i _stream_filter_out=0
 declare -i _stream_filter_pid=0
 # 65536 / 4 (maximum number of bytes for wide characters)
 declare -i _stream_filter_buffer_max=16384
+declare -i _stream_filter_buffer_wrote_size=0
 
 function stream::read_stdin_block() {
     (( g_stream_is_stdin_loading )) || return 0
@@ -75,12 +76,12 @@ function stream::_write_filter_in() {
     fi
     (( _stream_filter_in )) || return 0
     declare -i size_writable=$(( \
-        _stream_filter_buffer_max - g_stream_filter_buffer_wrote_size \
+        _stream_filter_buffer_max - _stream_filter_buffer_wrote_size \
     ))
     utils::max size_writable 0 "$size_writable"
     local write_block="${_stream_stdin_block:0:$size_writable}"
     _stream_stdin_block="${_stream_stdin_block:$size_writable}"
-    g_stream_filter_buffer_wrote_size+="${#write_block}"
+    _stream_filter_buffer_wrote_size+="${#write_block}"
     trap '' PIPE
     printf '%s' "$write_block" \
         1>&"$_stream_filter_in" \
@@ -116,7 +117,7 @@ function stream::run_filter() {
     g_stream_filter_output=( '' )
     g_stream_is_filter_loading=1
     _stream_stdin_block=''
-    g_stream_filter_buffer_wrote_size=0
+    _stream_filter_buffer_wrote_size=0
     debug::log 'stream::run_filter end'
 }
 

@@ -23,7 +23,7 @@ function ui::banner::init() {
     _ui_banner_is_size_change=1
 }
 
-function ui::banner::refresh() {
+function ui::banner::_refresh() {
     declare -i filter_output_size=0
     local msg=''
     message::get_message msg
@@ -45,6 +45,6 @@ function ui::banner::lazy_refresh() {
         || (( _ui_banner_last_size != filter_output_size )) \
         || (( _ui_banner_is_size_change )) \
         || message::is_updated; then
-        ui::banner::refresh
+        ui::banner::_refresh
     fi
 }

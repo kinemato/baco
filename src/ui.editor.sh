@@ -160,7 +160,7 @@ function ui::editor::cursor_end() {
     _ui_editor_is_cursor_move=1
 }
 
-function ui::editor::refresh() {
+function ui::editor::_refresh() {
     ui::mv_cl "$_ui_editor_pos"
     local IFS=''
     ui::writef '%s%s ' \
@@ -169,7 +169,7 @@ function ui::editor::refresh() {
     ui::move "$_ui_editor_pos" "$_ui_editor_cursor_pos"
 }
 
-function ui::editor::refresh_cursor() {
+function ui::editor::_refresh_cursor() {
     if (( _ui_editor_index < _ui_editor_cursor_window_index )); then
         _ui_editor_cursor_pos=$(( _ui_editor_shift + 1 ))
         _ui_editor_cursor_window_index=_ui_editor_index
@@ -201,13 +201,13 @@ function ui::editor::lazy_refresh() {
     fi
     if (( _ui_editor_is_cursor_move )) \
         || (( _ui_editor_is_query_change )); then
-        ui::editor::refresh_cursor
+        ui::editor::_refresh_cursor
         _ui_editor_is_cursor_move=0
     fi
     if (( _ui_editor_is_query_change )); then
         debug::log 'ui::editor::lazy_refresh: query: [%s]' "${_ui_editor_query[*]}"
         debug::log 'ui::editor::lazy_refresh: index: %d' "$_ui_editor_index"
-        ui::editor::refresh
+        ui::editor::_refresh
         _ui_editor_is_query_change=0
     fi
 }

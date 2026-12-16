@@ -32,7 +32,7 @@ function init::_trap() {
     trap 'g_ui_is_size_changed=1' WINCH
     # TODO trap 'TODO' TSTP
     # TODO trap 'TODO' CONT
-    trap 'g_stream_filter_buffer_wrote_size=0' USR2
+    trap '_stream_filter_buffer_wrote_size=0' USR2
 
     debug::log 'traps: \n%s' "$(trap -p)"
 }
@@ -139,7 +139,7 @@ function init::_default_option() {
     g_opt_replace_pattern='//*'
     g_opt_replace_command=''
     declare -ig g_opt_is_pattern_mode=1
-    declare -ig g_opt_is_top_to_bottom=0
+    declare -ig g_opt_is_top_to_bottom=1
     declare -ig g_opt_height=0
     declare -ag g_opt_filter=( 'utils::filter' )
     declare -ig g_opt_is_tail_mode=0
