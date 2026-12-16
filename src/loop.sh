@@ -47,10 +47,10 @@ function loop::start() {
     debug::watch_start read_stdin
     while :; do
         loop::_task_trigger_timer
-        loop::_task_refresh_size
         loop::_task_read_stdin_block
         loop::_task_read_filter_block
         loop::_task_read_key
+        loop::_task_refresh_size
         loop::_task_draw_ui
     done
 }
@@ -61,7 +61,10 @@ function loop::_task_trigger_timer() {
 
 function loop::_task_refresh_size() {
     (( g_ui_is_size_changed )) || return 0
+    g_ui_is_size_changed=0
     ui::refresh_size
+    ui::move 1
+    ui::write "${g_esc_sgr_reset}${g_esc_csi_clear_to_eos}"
     ui::list::init
     ui::banner::init
     ui::editor::init

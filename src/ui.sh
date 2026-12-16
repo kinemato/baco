@@ -42,7 +42,6 @@ function ui::overwrite() {
 function ui::refresh_size() {
     debug::log 'start ui::refresh_size'
     local i=0 real_height="$g_opt_height"
-    g_ui_is_size_changed=0
     read -r \
         g_ui_height \
         g_ui_width \
