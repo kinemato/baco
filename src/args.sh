@@ -38,7 +38,7 @@ function args::read() {
     (( ${#@} > 0 )) \
         && g_opt_filter=("$@") || :
 
-    debug::log 'g_ui_input: %s' "$g_ui_input"
+    debug::log 'g_opt_query: %s' "$g_opt_query"
     debug::log 'g_opt_is_pattern_mode: %s' "$g_opt_is_pattern_mode"
     debug::log 'g_opt_replace_pattern: %s' "$g_opt_replace_pattern"
     debug::log 'g_opt_replace_command: %s' "$g_opt_replace_command"
@@ -74,10 +74,10 @@ function args::_read_long_options() {
     case "$opt_long" in
         query)
             if [[ -n "$arg" ]]; then
-                g_ui_input="${arg:1}"
+                g_opt_query="${arg:1}"
             else
                 args::_get_opt_arg "$opt_name" 1
-                g_ui_input="${_args_all[_args_option_index]}"
+                g_opt_query="${_args_all[_args_option_index]}"
             fi
             ;;
         replace-pattern)

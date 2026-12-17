@@ -141,6 +141,7 @@ function init::_keymap() {
 function init::_default_option() {
     g_opt_replace_pattern='//*'
     g_opt_replace_command=''
+    g_opt_query=''
     declare -ig g_opt_is_pattern_mode=1
     declare -ig g_opt_is_top_to_bottom=1
     declare -ig g_opt_height=0

@@ -39,8 +39,8 @@ function loop::start() {
     ui::list::init
     ui::banner::init
     ui::editor::init
+    ui::editor::input "$g_opt_query"
     ui::editor::accept
-    ui::editor::update_query
     ui::editor::cursor_end
     timer::invoke refresh_filter 0
     (( g_opt_is_tail_mode )) && key::start_tail_mode
