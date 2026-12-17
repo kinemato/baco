@@ -77,41 +77,66 @@ function ui::editor::backspace() {
     _ui_editor_is_query_change=1
 }
 
-function ui::editor::del_word() {
-    ui::editor::drain_input_buf
-    (( _ui_editor_index == 0 )) && return 1
-    declare -i i=$(( _ui_editor_index - 1 )) is_blank=0
-    local div='!"#$%&'\''()*+,./:;<=>?@[\^`{|}~'
-    while (( i >= 0 )); do
-        if [[ "${_ui_editor_query[i]}" == *["$div"]* ]]; then
-            if (( i == _ui_editor_index - 1 )); then
-                unset "_ui_editor_query[$i]"
+function ui::editor::_get_next_word_index() {
+    declare -i l_next_word_index_dire=$(( "$2" % 2 ))
+    declare -i l_next_word_index_i=$(( _ui_editor_index + l_next_word_index_dire ))
+    declare -i l_next_word_index_max=$(( "${#_ui_editor_query[@]}" - 1 ))
+    if (( l_next_word_index_dire == 0
+        || l_next_word_index_i < 0
+        || l_next_word_index_i > l_next_word_index_max )); then
+        printf -v "$1" '%d' "$_ui_editor_index"
+        return 0
+    fi
+    declare -i l_next_word_index_head_blank=0
+    local l_next_word_index_div='!"#$%&'\''()*+,./:;<=>?@[\^`{|}~'
+    local l_next_word_index_c="${_ui_editor_query[l_next_word_index_i]}"
+    if [[ "$l_next_word_index_c" == *["$l_next_word_index_div"]* ]]; then
+        printf -v "$1" '%d' "$l_next_word_index_i"
+        return 0
+    elif [[ "$l_next_word_index_c" =~ ^[[:blank:]]*$ ]]; then
+        l_next_word_index_head_blank=1
+    else
+        l_next_word_index_head_blank=0
+    fi
+    l_next_word_index_i=$(( l_next_word_index_i + l_next_word_index_dire ))
+    while (( l_next_word_index_i >= 0
+        && l_next_word_index_i <= l_next_word_index_max )); do
+        l_next_word_index_c="${_ui_editor_query[l_next_word_index_i]}"
+        if [[ "$l_next_word_index_c" == *["$l_next_word_index_div"]* ]]; then
+            if (( l_next_word_index_head_blank )); then
                 break
             else
-                (( i++ ))
+                l_next_word_index_i=$(( l_next_word_index_i - l_next_word_index_dire ))
                 break
             fi
-        elif [[ "${_ui_editor_query[i]}" =~ ^[[:blank:]]*$ ]]; then
-            (( i == _ui_editor_index - 1 )) \
-                && is_blank=1
-            if (( is_blank )); then
-                unset "_ui_editor_query[$i]"
-            else
-                (( i++ ))
+        elif [[ "$l_next_word_index_c" =~ ^[[:blank:]]*$ ]]; then
+            if ! (( l_next_word_index_head_blank )); then
+                l_next_word_index_i=$(( l_next_word_index_i - l_next_word_index_dire ))
                 break
             fi
         else
-            if (( is_blank )); then
-                (( i++ ))
-                break
-            else
-                unset "_ui_editor_query[$i]"
-            fi
+            l_next_word_index_head_blank=0
         fi
-        (( i-- ))
+        l_next_word_index_i=$(( l_next_word_index_i + l_next_word_index_dire ))
     done
-    utils::max i 0 "$i"
-    _ui_editor_index="$i"
+    (( l_next_word_index_dire < 0 )) \
+        && utils::max l_next_word_index_i 0 "$l_next_word_index_i"
+    (( l_next_word_index_dire > 0 )) \
+        && utils::min l_next_word_index_i \
+            "$l_next_word_index_max" \
+            "$l_next_word_index_i"
+    printf -v "$1" '%d' "$l_next_word_index_i"
+}
+
+function ui::editor::del_word() {
+    ui::editor::drain_input_buf
+    (( _ui_editor_index == 0 )) && return 1
+    declare -i i="$_ui_editor_index" next_i=0
+    ui::editor::_get_next_word_index next_i -1
+    while (( i-- > next_i )); do
+        unset "_ui_editor_query[$i]"
+    done
+    _ui_editor_index="$next_i"
     _ui_editor_query=( "${_ui_editor_query[@]}" )
     local IFS=''
     g_ui_input="${_ui_editor_query[*]}"
@@ -134,6 +159,22 @@ function ui::editor::del_line() {
     _ui_editor_is_query_change=1
 }
 
+function ui::editor::kill_line() {
+    ui::editor::drain_input_buf
+    declare -i i="$_ui_editor_index" l="${#_ui_editor_query[@]}"
+    (( i == l - 1 )) && return 1
+    while (( i < l - 1 )); do
+        unset "_ui_editor_query[$i]"
+        (( i++ ))
+    done
+    _ui_editor_query=( "${_ui_editor_query[@]}" )
+    _ui_editor_index=$(( "${#_ui_editor_query[@]}" - 1 ))
+    local IFS=''
+    g_ui_input="${_ui_editor_query[*]}"
+    _ui_editor_origin_input="$g_ui_input"
+    _ui_editor_is_query_change=1
+}
+
 function ui::editor::cursor_back() {
     ui::editor::drain_input_buf
     utils::max _ui_editor_index 0 $(( _ui_editor_index - 1 ))
@@ -145,6 +186,18 @@ function ui::editor::cursor_forward() {
     utils::min _ui_editor_index \
         $(( "${#_ui_editor_query[@]}" - 1 )) \
         $(( _ui_editor_index + 1 ))
+    _ui_editor_is_cursor_move=1
+}
+
+function ui::editor::cursor_back_word() {
+    ui::editor::drain_input_buf
+    ui::editor::_get_next_word_index _ui_editor_index -1
+    _ui_editor_is_cursor_move=1
+}
+
+function ui::editor::cursor_forward_word() {
+    ui::editor::drain_input_buf
+    ui::editor::_get_next_word_index _ui_editor_index 1
     _ui_editor_is_cursor_move=1
 }
 

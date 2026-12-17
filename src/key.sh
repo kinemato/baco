@@ -91,6 +91,7 @@ function key::_handle_keys() {
         '') ;;
         $g_keymap_edit_input)
             debug::log 'g_keymap_edit_input: %q' "$1"
+            timer::unregister tail_mode
             ui::editor::input "$1"
             timer::invoke refresh_filter 15
             ;;
@@ -158,16 +159,6 @@ function key::_handle_keys() {
             ui::list::get_picking_text picking_text \
                 && ui::editor::replace "$picking_text"
             ;;
-        $g_keymap_edit_del_word)
-            debug::log 'g_keymap_edit_del_word: %q' "$1"
-            ui::editor::del_word \
-                && timer::invoke refresh_filter 15
-            ;;
-        $g_keymap_edit_del_line)
-            debug::log 'g_keymap_edit_del_line: %q' "$1"
-            ui::editor::del_line \
-                && timer::invoke refresh_filter 15
-            ;;
         $g_keymap_edit_back)
             debug::log 'g_keymap_edit_back: %q' "$1"
             ui::editor::cursor_back
@@ -184,14 +175,42 @@ function key::_handle_keys() {
             debug::log 'g_keymap_edit_end: %q' "$1"
             ui::editor::cursor_end
             ;;
+        $g_keymap_edit_back_word)
+            debug::log 'g_keymap_edit_back_word: %q' "$1"
+            ui::editor::cursor_back_word
+            ;;
+        $g_keymap_edit_forward_word)
+            debug::log 'g_keymap_edit_forward_word: %q' "$1"
+            ui::editor::cursor_forward_word
+            ;;
         $g_keymap_edit_backspace)
             debug::log 'g_keymap_edit_backspace: %q' "$1"
+            timer::unregister tail_mode
             ui::editor::backspace \
                 && timer::invoke refresh_filter 15
             ;;
         $g_keymap_edit_delete)
             debug::log 'g_keymap_edit_delete: %q' "$1"
+            timer::unregister tail_mode
             ui::editor::delete \
+                && timer::invoke refresh_filter 15
+            ;;
+        $g_keymap_edit_del_word)
+            debug::log 'g_keymap_edit_del_word: %q' "$1"
+            timer::unregister tail_mode
+            ui::editor::del_word \
+                && timer::invoke refresh_filter 15
+            ;;
+        $g_keymap_edit_del_line)
+            debug::log 'g_keymap_edit_del_line: %q' "$1"
+            timer::unregister tail_mode
+            ui::editor::del_line \
+                && timer::invoke refresh_filter 15
+            ;;
+        $g_keymap_edit_kill_line)
+            debug::log 'g_keymap_edit_kill_line: %q' "$1"
+            timer::unregister tail_mode
+            ui::editor::kill_line \
                 && timer::invoke refresh_filter 15
             ;;
         $g_keymap_multi_toggle)
@@ -219,7 +238,7 @@ function key::start_tail_mode() {
         1 \
         'tailing...' \
         'key::_msg_cond_tailing'
-    timer::invoke tail_mode 0
+    timer::invoke tail_mode 15
 }
 
 function key::_tail_mode_handle() {
@@ -231,7 +250,7 @@ function key::_tail_mode_handle() {
         ui::list::get_picking_text picking_text \
             && ui::editor::replace "$picking_text"
     fi
-    timer::invoke tail_mode 0
+    timer::invoke tail_mode 15
 }
 
 function key::_msg_cond_tailing() {
