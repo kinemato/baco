@@ -242,9 +242,11 @@ function ui::list::_write_line() {
     local sign_picking=''
     local sign_picked=''
     local style=''
+    local text="${g_stream_filter_output[data_i]}"
     if (( picking_index == data_i )); then
         sign_picking="$g_ui_sign_picking"
         style="$g_ui_style_picking"
+        text="${text//$g_esc\[*(0)m/$g_esc_sgr_reset$g_ui_style_picking}"
     else
         sign_picking=' '
     fi
@@ -263,5 +265,5 @@ function ui::list::_write_line() {
         "$style" \
         "$sign_picking" \
         "$sign_picked" \
-        "${g_stream_filter_output[data_i]}"
+        "$text"
 }
