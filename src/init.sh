@@ -54,7 +54,6 @@ function init::_stream() {
     declare -ig g_stream_is_stdin_loading=1
     [[ -t 0 ]] && g_stream_is_stdin_loading=0
     declare -ig g_stream_is_filter_loading=0
-    declare -ig g_stream_filter_buffer_wrote_size=0
 }
 
 function init::_tty() {

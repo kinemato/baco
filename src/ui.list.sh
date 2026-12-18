@@ -229,6 +229,7 @@ function ui::list::lazy_refresh() {
 }
 
 function ui::list::clear() {
+    declare -i i=0
     for (( i = 0; i < _ui_list_height; i++ )); do
         ui::mv_cl $(( i + _ui_list_pos ))
     done

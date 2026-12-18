@@ -36,6 +36,8 @@ function loop::_msg_cond_loading() {
 }
 
 function loop::start() {
+    ui::init_base_col_row
+    ui::open
     ui::list::init
     ui::banner::init
     ui::editor::init

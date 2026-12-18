@@ -61,10 +61,11 @@ function ui::refresh_size() {
     debug::log 'g_ui_width: %s' "$g_ui_width"
 }
 
-function ui::open() {
+function ui::init_base_col_row(){
     local LC_ALL=C reply=''
     ui::printf '%s' "$g_esc_csi_report_cursor_pos"
     while ! [[ "$reply" =~ "${g_esc}["([0-9]+)';'([0-9]+)$ ]]; do
+        # shellcheck disable=SC2034
         IFS= read -r -d 'R' reply <&"$g_tty"
     done
     g_ui_base_row="${BASH_REMATCH[1]}"
@@ -75,7 +76,9 @@ function ui::open() {
     else
         g_ui_base_col=0
     fi
+}
 
+function ui::open() {
     ui::overwrite ""
     (( g_opt_height )) \
         || ui::write "$g_esc_dec_screen_open"
