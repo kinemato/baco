@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2059
 
-[[ "${picker_debug_loaded+x}" ]] && return 0
-picker_debug_loaded=x
+[[ "${baco_debug_loaded+x}" ]] && return 0
+baco_debug_loaded=x
 #@META
 
 declare -A _debug_watchs=()

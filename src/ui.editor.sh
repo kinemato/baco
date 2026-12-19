@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 
-[[ "${picker_ui_editor_loaded+x}" ]] && return 0
-picker_ui_editor_loaded=x
+[[ "${baco_ui_editor_loaded+x}" ]] && return 0
+baco_ui_editor_loaded=x
 
-source "${PICKER_ROOT}/debug.sh"
-source "${PICKER_ROOT}/ui.sh"
+source "${BACO_ROOT}/debug.sh"
+source "${BACO_ROOT}/ui.sh"
 #@META
 
 _ui_editor_origin_input=''
@@ -283,7 +283,7 @@ function ui::editor::get_replaced_text() {
     else
         debug::log 'ui::editor::get_replaced_text: by command [%s]' "$g_opt_replace_command"
         "$g_opt_replace_command" "$_ui_editor_origin_input" "$2"
-        l_get_replaced_text="$PICKER_REPLACE_RESULT"
+        l_get_replaced_text="$BACO_REPLACE_RESULT"
     fi
     l_get_replaced_text="${l_get_replaced_text//$g_esc\[*(:|;|[0-9])+(m|K)/}"
     printf -v "$1" '%s' "$l_get_replaced_text"

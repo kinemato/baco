@@ -1,0 +1,1841 @@
+#!/usr/bin/env bash
+
+declare -A _utils_width_cache=()
+
+function utils::die() {
+    printf 'baco: ' >&2
+    # shellcheck disable=SC2059
+    printf "$@" >&2
+    printf '\n' >&2
+    exit 1
+}
+
+function utils::is_zero_or_positive_integer() {
+    [[ $1 =~ ^[0-9]+$ ]]
+}
+
+function utils::filter() {
+    :
+    local line line_cmp s="$1"
+    declare -i is_all_lower=1
+    [[ "$s" == *[[:upper:]]* ]] && is_all_lower=0
+    while IFS= read -r line; do
+        line_cmp="$line"
+        (( is_all_lower )) && line_cmp="${line,,}"
+        [[ "$line_cmp" == *$s* ]] && printf '%s\n' "$line"
+    done
+    line_cmp="$line"
+    (( is_all_lower )) && line_cmp="${line,,}"
+    [[ "$line_cmp" == *$s* ]] && printf '%s' "$line"
+    :
+    return 0
+}
+
+function utils::min() {
+    local l_utils_min_re="$1"
+    shift 1
+    declare -i l_utils_min_v="$1" l_utils_min_new_v=0
+    for l_utils_min_new_v in "$@"; do
+        (( l_utils_min_v > l_utils_min_new_v )) \
+            && l_utils_min_v="$l_utils_min_new_v"
+    done
+    printf -v "$l_utils_min_re" '%i' "$l_utils_min_v"
+}
+
+function utils::max() {
+    local l_utils_max_re="$1"
+    shift 1
+    declare -i l_utils_max_v="$1" l_utils_max_new_v=0
+    for l_utils_max_new_v in "$@"; do
+        (( l_utils_max_v < l_utils_max_new_v )) \
+            && l_utils_max_v="$l_utils_max_new_v"
+    done
+    printf -v "$l_utils_max_re" '%i' "$l_utils_max_v"
+}
+
+function utils::reverse() {
+    declare -i l_utils_reverse_v="${!1}"
+    if (( l_utils_reverse_v )); then
+        printf -v "$1" '%i' '0'
+    else
+        printf -v "$1" '%i' '1'
+    fi
+}
+
+function utils::replace() {
+    local l_utils_replace_pat="$2"
+    local l_utils_replace_from="$3"
+    local l_utils_replace_to="$4"
+    local l_utils_replace_re=''
+    # shellcheck disable=SC2295
+    case "$l_utils_replace_pat" in
+        '//'*)
+            l_utils_replace_pat="${l_utils_replace_pat:2}"
+            l_utils_replace_re="${l_utils_replace_from//$l_utils_replace_pat/$l_utils_replace_to}"
+            ;;
+        '/'*)
+            l_utils_replace_pat="${l_utils_replace_pat:1}"
+            l_utils_replace_re="${l_utils_replace_from/$l_utils_replace_pat/$l_utils_replace_to}"
+            ;;
+        '##'*)
+            l_utils_replace_pat="${l_utils_replace_pat:2}"
+            l_utils_replace_re="$l_utils_replace_to${l_utils_replace_from##$l_utils_replace_pat}"
+            ;;
+        '#'*)
+            l_utils_replace_pat="${l_utils_replace_pat:1}"
+            l_utils_replace_re="$l_utils_replace_to${l_utils_replace_from#$l_utils_replace_pat}"
+            ;;
+        '%%'*)
+            l_utils_replace_pat="${l_utils_replace_pat:2}"
+            l_utils_replace_re="${l_utils_replace_from%%$l_utils_replace_pat}$l_utils_replace_to"
+            ;;
+        '%'*)
+            l_utils_replace_pat="${l_utils_replace_pat:1}"
+            l_utils_replace_re="${l_utils_replace_from%$l_utils_replace_pat}$l_utils_replace_to"
+            ;;
+        *) return 1;;
+    esac
+    printf -v "$1" '%s' "$l_utils_replace_re"
+    return 0
+}
+
+function utils::seg() {
+    # shellcheck disable=SC2178
+    local -n l_seg_re="$1"
+    l_seg_re=()
+    local l_seg_c='' l_seg_s="$2" l_seg_cluster=''
+    declare -i l_seg_i=0 l_seg_code=0 l_seg_last_code=0 l_seg_2th_last_code=0
+    for (( l_seg_i = 0; l_seg_i < "${#l_seg_s}"; l_seg_i++ )); do
+        l_seg_c="${l_seg_s:l_seg_i:1}"
+        printf -v l_seg_code '%d' "'$l_seg_c"
+        printf -v l_seg_last_code '%d' "'${l_seg_cluster: -1}"
+        printf -v l_seg_2th_last_code '%d' "'${l_seg_cluster: -2:1}"
+        # last cluster end with zero-width ligature
+        if (( l_seg_last_code == 0x200D )); then
+            l_seg_cluster+="$l_seg_c"
+            continue
+        fi
+        # regional indicator symbols
+        if ((
+            (l_seg_code >= 0x1F1E6 && l_seg_code <= 0x1F1FF)
+            && (l_seg_last_code >= 0x1F1E6 && l_seg_last_code <= 0x1F1FF)
+            && !(l_seg_2th_last_code >= 0x1F1E6 && l_seg_2th_last_code <= 0x1F1FF)
+        )); then
+            l_seg_cluster+="$l_seg_c"
+            continue
+        fi
+        if (( l_seg_code == 0x200D
+            || l_seg_code == 0x20E3
+            || (l_seg_code >= 0x0300 && l_seg_code <= 0x036F)
+            || (l_seg_code >= 0x1AB0 && l_seg_code <= 0x1AFF)
+            || (l_seg_code >= 0x1DC0 && l_seg_code <= 0x1DFF)
+            || (l_seg_code >= 0x20D0 && l_seg_code <= 0x20FF)
+            || (l_seg_code >= 0xFE20 && l_seg_code <= 0xFE2F)
+            || (l_seg_code >= 0xFE00 && l_seg_code <= 0xFE0F)
+            || l_seg_code == 0x3099
+            || l_seg_code == 0x309A
+            || (l_seg_code >= 0x1F3FB && l_seg_code <= 0x1F3FF) )); then
+            l_seg_cluster+="$l_seg_c"
+            continue
+        fi
+        [[ -n "$l_seg_cluster" ]] \
+            && l_seg_re+=( "$l_seg_cluster" )
+        l_seg_cluster="$l_seg_c"
+    done
+    [[ -n "$l_seg_cluster" ]] \
+        && l_seg_re+=( "$l_seg_cluster" )
+}
+
+function utils::width() {
+    local l_width_s="$2" l_width_c=''
+    declare -i l_width_w=0 l_width_code=0
+    declare -a l_width_list=()
+    local l_width_fix2='⌚⌛〈〉⏩⏪⏫⏬⏰⏳◽◾☔☕♈♉♊♋♌♍♎♏♐♑♒♓♿⚓⚡⚪⚫⚽⚾⛄⛅⛎⛔⛪⛲⛳⛵⛺⛽✅✊✋✨❌❎❓❔❕❗➕➖➗➰➿⬛⬜⭐⭕'
+    if [[ "$l_width_s" =~ ^[\ -~]*$ ]]; then # pure ascii
+        printf -v "$1" '%d' "${#l_width_s}"
+        return 0
+    fi
+    if [[ -n "${_utils_width_cache[$l_width_s]}" ]]; then
+        printf -v "$1" '%d' "${_utils_width_cache[$l_width_s]}"
+        return 0
+    fi
+    utils::seg l_width_list "$l_width_s"
+    for l_width_c in "${l_width_list[@]}"; do
+        printf -v l_width_code '%d' "'${l_width_c:0:1}"
+        if (( (l_width_code >= 0x1100 && l_width_code <= 0x115F)
+            || (l_width_code >= 0xAC00 && l_width_code <= 0xD7A3)
+            || (l_width_code >= 0x2E80 && l_width_code <= 0xA4CF && l_width_code != 0x303F)
+            || (l_width_code >= 0xF900 && l_width_code <= 0xFAFF)
+            || (l_width_code >= 0xFE30 && l_width_code <= 0xFE6F)
+            || (l_width_code >= 0x20000 && l_width_code <= 0x3FFFD)
+            || (l_width_code >= 0xFF01 && l_width_code <= 0xFF60)
+            || (l_width_code >= 0xFFE0 && l_width_code <= 0xFFE6)
+            || (l_width_code >= 0x1F1E6 && l_width_code <= 0x1F1FF)
+            || (l_width_code >= 0x1F300 && l_width_code <= 0x1F64F)
+            || (l_width_code >= 0x1F680 && l_width_code <= 0x1F6FF)
+            || (l_width_code >= 0x1F7E0 && l_width_code <= 0x1F7EB)
+            || (l_width_code >= 0x1F900 && l_width_code <= 0x1FAFF)
+            || (l_width_code >= 0x1F191 && l_width_code <= 0x1F19A) )) \
+            || [[ "$l_width_c" == *$'\uFE0F'* ]] \
+            || [[ $l_width_fix2 == *"${l_width_c:0:1}"* ]]; then
+            l_width_w+=2
+        elif (( l_width_code < 0x20
+            || (l_width_code >= 0x7F && l_width_code < 0xA0)
+            || l_width_code == 0xFEFF
+            || (l_width_code >= 0x200B && l_width_code <= 0x200F)
+            || l_width_code == 0x20E3
+            || (l_width_code >= 0x0300 && l_width_code <= 0x036F)
+            || (l_width_code >= 0x1AB0 && l_width_code <= 0x1AFF)
+            || (l_width_code >= 0x1DC0 && l_width_code <= 0x1DFF)
+            || (l_width_code >= 0x20D0 && l_width_code <= 0x20FF)
+            || (l_width_code >= 0xFE20 && l_width_code <= 0xFE2F)
+            || (l_width_code >= 0xFE00 && l_width_code <= 0xFE0F)
+            || l_width_code == 0x3099
+            || l_width_code == 0x309A
+            || (l_width_code >= 0x1F3FB && l_width_code <= 0x1F3FF) )); then
+            : # zero-width
+        else
+            l_width_w+=1
+        fi
+    done
+    _utils_width_cache["$l_width_s"]="$l_width_w"
+    printf -v "$1" '%d' "$l_width_w"
+}
+
+_ui_written=''
+declare -i _ui_is_opened=0
+
+function ui::printf() {
+    # shellcheck disable=SC2059
+    printf "$@" >&"$g_tty"
+}
+
+function ui::write() {
+    _ui_written+="$1"
+}
+
+function ui::writef() {
+    local v=''
+    # shellcheck disable=SC2059
+    printf -v v "$@"
+    _ui_written+="$v"
+}
+
+function ui::draw() {
+    [[ -z "$_ui_written" ]] && return 0
+    ui::printf '%s%s%s' \
+        "$g_esc_dec_hide_cursor" \
+        "$_ui_written" \
+        "$g_esc_dec_show_cursor"
+    _ui_written=''
+}
+
+function ui::overwrite() {
+    _ui_written="$1"
+}
+
+function ui::refresh_size() {
+    :
+    local i=0 real_height="$g_opt_height"
+    read -r \
+        g_ui_height \
+        g_ui_width \
+        < <(stty size <&"$g_tty")
+    (( g_ui_height <= 0 || g_ui_width <= 0)) \
+        && utils::die 'cannot get terminal size'
+    (( real_height == 0 || g_ui_height < real_height )) \
+        && real_height="$g_ui_height"
+    for (( i=0; i<g_ui_base_row + real_height - g_ui_height; ++i )); do
+        ui::mv_cl "$g_ui_height"
+        ui::write $'\n'
+    done
+    (( g_ui_base_row -= i ))
+    g_ui_height="$real_height"
+
+    :
+    :
+}
+
+function ui::init_base_col_row(){
+    local LC_ALL=C reply=''
+    ui::printf '%s' "$g_esc_csi_report_cursor_pos"
+    while ! [[ "$reply" =~ "${g_esc}["([0-9]+)';'([0-9]+)$ ]]; do
+        # shellcheck disable=SC2034
+        IFS= read -r -d 'R' reply <&"$g_tty"
+    done
+    g_ui_base_row="${BASH_REMATCH[1]}"
+    g_ui_base_col="${BASH_REMATCH[2]}"
+    if (( g_ui_base_col == 1 )); then
+        (( g_ui_base_row-- ))
+        g_ui_base_col=0
+    else
+        g_ui_base_col=0
+    fi
+}
+
+function ui::open() {
+    ui::overwrite ""
+    (( g_opt_height )) \
+        || ui::write "$g_esc_dec_screen_open"
+    ui::write "$g_esc_dec_autowrap_off"
+    ui::write "$g_esc_sgr_reset"
+    ui::refresh_size
+    _ui_is_opened=1
+    ui::draw
+
+    :
+    :
+    :
+}
+
+function ui::close() {
+    # this func could be called in trap EXIT
+    [[ -n $g_tty ]] || return 0
+    (( _ui_is_opened )) || return 0
+    ui::overwrite ""
+    ui::move 1
+    ui::write "${g_esc_sgr_reset}${g_esc_csi_clear_to_eos}"
+    (( g_opt_height )) \
+        || ui::write "$g_esc_dec_screen_close"
+    ui::write "$g_esc_dec_autowrap_on"
+    _ui_is_opened=0
+    ui::draw
+}
+
+function ui::move() {
+    declare -i row="$1" col="$2"
+    (( row <= 0 )) && row=1
+    (( col <= 0 )) && col=1
+    g_ui_cursor_row="$row"
+    ui::write $'\e'"[$(( g_ui_base_row + row ));$(( g_ui_base_col + col ))H"
+}
+
+function ui::clear_to_end() {
+    ui::write "${g_esc_sgr_reset}${g_esc_csi_clear_to_eol}"
+}
+
+function ui::mv_cl() {
+    ui::move "$@"
+    ui::clear_to_end
+}
+
+declare -a _stream_stdin=()
+_stream_stdin_all=''
+_stream_stdin_block=''
+declare -i _stream_filter_in=0
+declare -i _stream_filter_out=0
+declare -i _stream_filter_pid=0
+# 65536 / 4 (maximum number of bytes for wide characters)
+declare -i _stream_filter_buffer_max=16384
+declare -i _stream_filter_buffer_wrote_size=0
+
+function stream::read_stdin_block() {
+    (( g_stream_is_stdin_loading )) || return 0
+    if [[ -n "$_stream_stdin_block" ]] \
+        && (( g_stream_is_filter_loading )) \
+        && (( _stream_filter_in )); then
+        return 0
+    fi
+    declare -i read_status=0
+    local IFS=''
+    LC_ALL=C read -r -d '' -t 0.01 _stream_stdin_block
+    read_status="$?"
+    if [[ -n "$_stream_stdin_block" ]]; then
+        _stream_stdin+=( "$_stream_stdin_block" )
+    fi
+    if (( read_status == 1 )); then # EOF
+        g_stream_is_stdin_loading=0
+        _stream_stdin_all="${_stream_stdin[*]}"
+        unset _stream_stdin
+        :
+    fi
+    :
+}
+
+function stream::read_filter_block() {
+    (( g_stream_is_filter_loading )) || return 0
+    declare -i read_status=0
+    local filter_block=''
+    if (( g_stream_is_stdin_loading )); then
+        if read -t 0 <&"$_stream_filter_out"; then
+            :
+            IFS= LC_ALL=C read -r -d '' -t 0.01 filter_block \
+                <&"$_stream_filter_out"
+            read_status="$?"
+        fi
+    else
+        :
+        IFS= LC_ALL=C read -r -d '' -t 0.01 filter_block \
+            <&"$_stream_filter_out"
+        read_status="$?"
+    fi
+    :
+    stream::_tidy_filter_block "$filter_block"
+    stream::_write_filter_in
+    if (( read_status == 1 )); then # EOF
+        stream::stop_filter
+    fi
+}
+
+function stream::_write_filter_in() {
+    read -t 0 <&"$_stream_filter_out" && return 0 # filter out is not clean
+    if ! (( g_stream_is_stdin_loading )) \
+        && [[ -z "$_stream_stdin_block" ]] \
+        && (( _stream_filter_in )); then # no more write
+        :
+        exec {_stream_filter_in}>&-
+        _stream_filter_in=0
+    fi
+    (( _stream_filter_in )) || return 0
+    declare -i size_writable=$(( \
+        _stream_filter_buffer_max - _stream_filter_buffer_wrote_size \
+    ))
+    utils::max size_writable 0 "$size_writable"
+    local write_block="${_stream_stdin_block:0:$size_writable}"
+    _stream_stdin_block="${_stream_stdin_block:$size_writable}"
+    _stream_filter_buffer_wrote_size+="${#write_block}"
+    trap '' PIPE
+    printf '%s' "$write_block" \
+        1>&"$_stream_filter_in" \
+        2>/dev/null
+    trap - PIPE
+}
+
+function stream::_tidy_filter_block() {
+    [[ -n "$1" ]] || return 0
+    local block="$1"
+    declare -i last_index=$(( "${#g_stream_filter_output[@]}" - 1 ))
+    local last_line="${g_stream_filter_output[last_index]}"
+    unset "g_stream_filter_output[$last_index]"
+    declare -a lines=()
+    mapfile -t lines <<<"${last_line}${block}"
+    g_stream_filter_output+=( "${lines[@]}" )
+}
+
+function stream::run_filter() {
+    :
+    stream::stop_filter
+    set -m
+    coproc _stream_filter_proc { stream::_filter_proc; }
+    set +m
+    declare -i filter_proc_out="${_stream_filter_proc[0]}"
+    declare -i filter_proc_in="${_stream_filter_proc[1]}"
+    exec {_stream_filter_out}<&"$filter_proc_out"
+    exec {_stream_filter_in}>&"$filter_proc_in"
+    exec {filter_proc_out}<&-
+    exec {filter_proc_in}>&-
+    # shellcheck disable=SC2154
+    _stream_filter_pid="$_stream_filter_proc_PID"
+    g_stream_filter_output=( '' )
+    g_stream_is_filter_loading=1
+    _stream_stdin_block=''
+    _stream_filter_buffer_wrote_size=0
+    :
+}
+
+function stream::stop_filter() {
+    :
+    g_stream_is_filter_loading=0
+    if (( _stream_filter_out ));then
+        exec {_stream_filter_out}<&-
+        _stream_filter_out=0
+    fi
+    if (( _stream_filter_in )); then
+        exec {_stream_filter_in}>&-
+        _stream_filter_in=0
+    fi
+    if (( _stream_filter_pid )); then
+        # Sometimes the process dies as soon as the pipe is closed,
+        # which will cause an error here.
+        kill -- "-$_stream_filter_pid" 2>/dev/null
+        wait "$_stream_filter_pid"
+        _stream_filter_pid=0
+    fi
+}
+
+function stream::_filter_proc() {
+    :
+    set +m
+    local block='' IFS=''
+    declare -i read_status=0
+    declare -i is_reported=0
+    if (( g_stream_is_stdin_loading )); then
+        :
+        :
+        :
+        {
+            printf '%s' "${_stream_stdin[*]}"
+            while :; do
+                LC_ALL=C read -r -d '' -t 0.01 block
+                read_status="$?"
+                printf '%s' "$block"
+                :
+                [[ -n "$block" ]] && is_reported=0
+                if [[ -z "$block" ]] && ! (( is_reported )); then
+                    :
+                    kill -USR2 $$
+                    is_reported=1
+                fi
+                (( read_status == 1 )) && break
+            done
+            :
+        } | "${g_opt_filter[@]}" "$g_ui_input"
+    else
+        :
+        printf '%s' "$_stream_stdin_all" \
+            | "${g_opt_filter[@]}" "$g_ui_input"
+    fi
+    :
+}
+
+function stream::get_filter_output_size() {
+    declare -i l_get_filter_output_size="${#g_stream_filter_output[@]}"
+    [[ -z "${g_stream_filter_output[l_get_filter_output_size - 1]}" ]] \
+        && (( l_get_filter_output_size-- ))
+    printf -v "$1" '%i' "$l_get_filter_output_size"
+}
+
+
+_init_stty_backup=''
+
+function init::all() {
+    shopt -s extglob
+    set +m
+    init::_trap
+    init::_stream
+    init::_tty
+    init::_escape_sequence
+    init::_ui
+    init::_keymap
+    init::_default_option
+}
+
+function init::_trap() {
+    trap 'init::_trap_exit' EXIT
+    trap 'exit 129' HUP
+    trap 'exit 130' INT
+    trap 'exit 131' QUIT
+    trap 'exit 143' TERM
+    trap 'g_ui_is_size_changed=1' WINCH
+    trap '' TSTP CONT
+    trap '_stream_filter_buffer_wrote_size=0' USR2
+
+    :
+}
+
+function init::_trap_exit() {
+    :
+    trap - EXIT
+    stream::stop_filter
+    [[ -n $g_tty ]] || return 0
+    ui::close
+    [[ -n $_init_stty_backup ]] \
+        && stty "$_init_stty_backup" <&"$g_tty"
+    exec {g_tty}>&-
+    :
+}
+
+function init::_stream() {
+    declare -ag g_stream_filter_output=( '' )
+    declare -ig g_stream_is_stdin_loading=1
+    [[ -t 0 ]] && g_stream_is_stdin_loading=0
+    declare -ig g_stream_is_filter_loading=0
+}
+
+function init::_tty() {
+    exec {g_tty}<>/dev/tty \
+        || utils::die 'cannot open /dev/tty'
+    _init_stty_backup=$(stty -g <&"$g_tty") \
+        || utils::die '/dev/tty is not a terminal'
+    stty -icanon -ixon -iexten -icrnl isig intr '^C' min 1 time 0 \
+        <&"$g_tty" \
+        || utils::die 'cannot configure terminal'
+
+    :
+    :
+    :
+    :
+}
+
+function init::_escape_sequence() {
+    # moving the cursor is hardcoded in ui::move
+    if command -v tput >/dev/null 2>&1; then
+        g_esc_dec_screen_open=$(tput smcup 2>/dev/null)
+        g_esc_dec_screen_close=$(tput rmcup 2>/dev/null)
+    fi
+    g_esc_dec_screen_open=${g_esc_dec_screen_open-$'\e[?1049h'}
+    g_esc_dec_screen_close=${g_esc_dec_screen_close-$'\e[?1049l'}
+
+    g_esc_dec_autowrap_on=${g_esc_dec_autowrap_on:-$'\e[?7h'}
+    g_esc_dec_autowrap_off=${g_esc_dec_autowrap_off:-$'\e[?7l'}
+    g_esc_dec_show_cursor=${g_esc_dec_show_cursor:-$'\e[?25h'}
+    g_esc_dec_hide_cursor=${g_esc_dec_hide_cursor:-$'\e[?25l'}
+    g_esc_csi_clear_to_eol=${g_esc_csi_clear_to_eol:-$'\e[K'}
+    g_esc_csi_clear_to_eos=${g_esc_csi_clear_to_eos:-$'\e[J'}
+    g_esc_csi_report_cursor_pos=${g_esc_csi_report_cursor_pos:-$'\e[6n'}
+    g_esc_sgr_reset=${g_esc_sgr_reset:-$'\e[0m'}
+    g_esc_sgr_bold=${g_esc_sgr_bold:-$'\e[1m'}
+    g_esc_sgr_underscore=${g_esc_sgr_underscore:-$'\e[4m'}
+    g_esc_sgr_reverse=${g_esc_sgr_reverse:-$'\e[7m'}
+
+    g_esc=$'\e'
+    g_esc_final_byte='[@-~]'
+}
+
+function init::_ui() {
+    g_ui_ps2='> '
+    g_ui_input=''
+    g_ui_sign_picking='*'
+    g_ui_sign_picked='+'
+    g_ui_style_picking="$g_esc_sgr_reverse"
+    g_ui_banner='  (%s/%s) %s'
+    declare -ig g_ui_cursor_row=1
+    declare -ig g_ui_height=0
+    declare -ig g_ui_width=0
+    declare -ig g_ui_is_size_changed=0
+    declare -ig g_ui_base_row=0
+    declare -ig g_ui_base_col=0
+    declare -ig g_ui_list_picking_pos=0
+}
+
+function init::_keymap() {
+    g_keymap_confirm=$'@(\r)'
+    g_keymap_accept=$'@(\cY|\t)'
+    g_keymap_abort=$'+(\e|\cG)' # use + instead of @, for when someone presses ESC as fast as SUPERMAN
+    g_keymap_execute=$'@(\cX)'
+    g_keymap_pick_below=$'@(\cN|\e\[B)'
+    g_keymap_pick_above=$'@(\cP|\e\[A)'
+    g_keymap_pick_page_down=$'@(\e\[6~|\ed)'
+    g_keymap_pick_page_up=$'@(\e\[5~|\eu)'
+    g_keymap_edit_input='[[:print:]]'
+    g_keymap_edit_back=$'@(\cB|\e\[D)'
+    g_keymap_edit_forward=$'@(\cF|\e\[C)'
+    g_keymap_edit_home=$'@(\cA|\e\[H)'
+    g_keymap_edit_end=$'@(\cE|\e\[F)'
+    g_keymap_edit_back_word=$'@(\eb)'
+    g_keymap_edit_forward_word=$'@(\ef)'
+    g_keymap_edit_backspace=$'@(\x7f|\cH)'
+    g_keymap_edit_delete=$'@(\cD|\e\[3~)'
+    g_keymap_edit_del_word=$'@(\cW)'
+    g_keymap_edit_del_line=$'@(\cU)'
+    g_keymap_edit_kill_line=$'@(\cK)'
+    g_keymap_multi_toggle=$'@(\cV)'
+    g_keymap_list_tail_mode=$'@(\cT)'
+}
+
+function init::_default_option() {
+    g_opt_replace_pattern='//*'
+    g_opt_replace_command=''
+    g_opt_query=''
+    declare -ig g_opt_is_pattern_mode=1
+    declare -ig g_opt_is_top_to_bottom=1
+    declare -ig g_opt_height=0
+    declare -ag g_opt_filter=( 'utils::filter' )
+    declare -ig g_opt_is_tail_mode=0
+}
+
+declare -i _args_option_index
+declare -a _args_all
+
+function args::read() {
+    local arg
+    _args_all=("$@")
+    for (( _args_option_index=0; \
+            _args_option_index<${#_args_all[@]}; \
+            _args_option_index++ )); do
+        arg="${_args_all[_args_option_index]}"
+        case "$arg" in
+            --)
+                _args_option_index+=1
+                break
+                ;;
+            --*=*)
+                args::_read_long_options_with_arg "${arg#--}"
+                ;;
+            --*)
+                args::_read_long_options '' "${arg#--}"
+                ;;
+            -*)
+                args::_read_short_options "${arg#-}"
+                ;;
+            *) break ;;
+        esac
+    done
+    shift $_args_option_index
+    (( ${#@} > 0 )) \
+        && g_opt_filter=("$@") || :
+
+    :
+    :
+    :
+    :
+    :
+    :
+}
+
+function args::_read_short_options() {
+    local i opt_short opt_long
+    for (( i=0; i<${#1}; i++ )); do
+        opt_short="${1:i:1}"
+        case "$opt_short" in
+            q) opt_long='query' ;;
+            r) opt_long='replace-pattern' ;;
+            R) opt_long='replace-command' ;;
+            # --reverse: long option only
+            h) opt_long='height' ;;
+            t) opt_long='tail' ;;
+            *) opt_long='' ;;
+        esac
+        args::_read_long_options "$opt_short" "$opt_long"
+    done
+}
+
+function args::_read_long_options_with_arg() {
+    local opt="${1%%=*}" arg="=${1#*=}"
+    args::_read_long_options '' "$opt" "$arg"
+}
+
+function args::_read_long_options() {
+    local opt_short="$1" opt_long="$2" arg="$3"
+    local opt_name="${opt_short:-$opt_long}"
+    case "$opt_long" in
+        query)
+            if [[ -n "$arg" ]]; then
+                g_opt_query="${arg:1}"
+            else
+                args::_get_opt_arg "$opt_name" 1
+                g_opt_query="${_args_all[_args_option_index]}"
+            fi
+            ;;
+        replace-pattern)
+            if [[ -n "$arg" ]]; then
+                g_opt_replace_pattern="${arg:1}"
+            else
+                args::_get_opt_arg "$opt_name" 1
+                g_opt_replace_pattern="${_args_all[_args_option_index]}"
+            fi
+            utils::replace _ "$g_opt_replace_pattern" '' '' \
+                || utils::die \
+                    'wrong option -- %s: %s is not a pattern' \
+                    "$opt_name" "$g_opt_replace_pattern"
+            g_opt_is_pattern_mode=1
+            ;;
+        replace-command)
+            if [[ -n "$arg" ]]; then
+                g_opt_replace_command="${arg:1}"
+            else
+                args::_get_opt_arg "$opt_name" 1
+                g_opt_replace_command="${_args_all[_args_option_index]}"
+            fi
+            g_opt_is_pattern_mode=0
+            ;;
+        reverse) # long option only
+            utils::reverse g_opt_is_top_to_bottom
+            ;;
+        height)
+            local h=''
+            if [[ -n "$arg" ]]; then
+                h="${arg:1}"
+                h="${h:-0}"
+            else
+                args::_get_opt_arg "$opt_name" 1
+                h="${_args_all[_args_option_index]}"
+            fi
+            # prevent from expression injection
+            utils::is_zero_or_positive_integer "$h" \
+                || utils::die \
+                    'wrong option -- %s: %s is not 0 or a positive integer' \
+                    "$opt_name" "$h"
+            g_opt_height="$h"
+            ;;
+        tail)
+            g_opt_is_tail_mode=1
+            ;;
+        *)
+            utils::die 'unknown option -- %s' "$opt_name"
+            ;;
+    esac
+}
+
+function args::_get_opt_arg() {
+    declare -i arg_count="$2"
+    (( arg_count )) || arg_count=1
+    _args_option_index+="$arg_count"
+    (( _args_option_index >= ${#_args_all[@]} )) \
+        && utils::die 'wrong option -- %s: needs %s argument' \
+            "$1" "$arg_count"
+}
+
+# pos: start from 1
+# index: start from 0
+declare -i _ui_list_pos=0
+declare -i _ui_list_height=0
+declare -i _ui_list_visual_height=0
+declare -i _ui_list_data_window_index=0
+declare -A _ui_list_picked=()
+declare -i _ui_list_picked_count=0
+_ui_list_last_last_line=''
+
+function ui::list::init() {
+    if (( g_opt_is_top_to_bottom )); then
+        _ui_list_pos=3
+    else
+        _ui_list_pos=1
+    fi
+    _ui_list_height=$(( g_ui_height - 2 ))
+    ui::list::_refresh
+}
+
+function ui::list::is_multi() {
+    if (( _ui_list_picked_count > 0 )); then
+        return 0
+    else
+        return 1
+    fi
+}
+
+function ui::list::get_picked_list() {
+    # shellcheck disable=SC2178
+    local -n l_get_picked_list_re="$1"
+    declare -i l_get_picked_list_key=0
+    declare -i l_get_picked_list_len=0
+    stream::get_filter_output_size l_get_picked_list_len
+    for (( l_get_picked_list_key = 0; \
+        l_get_picked_list_key < l_get_picked_list_len; \
+        l_get_picked_list_key++ )); do
+        if (( "${_ui_list_picked[$l_get_picked_list_key]}" )); then
+            l_get_picked_list_re+=( \
+                "${g_stream_filter_output[$l_get_picked_list_key]}" \
+            )
+        fi
+    done
+}
+
+function ui::list::get_picking_text() {
+    declare -i l_get_picking_text_i=0
+    l_get_picking_text_i=$(( g_ui_list_picking_pos - 1 ))
+    if (( l_get_picking_text_i < 0 )); then
+        return 1
+    else
+        printf -v "$1" '%s' "${g_stream_filter_output[l_get_picking_text_i]}"
+        return 0
+    fi
+}
+
+function ui::list::leave() {
+    declare -i last_pos="$g_ui_list_picking_pos"
+    g_ui_list_picking_pos=0
+    ui::list::_refresh_line "$last_pos"
+}
+
+function ui::list::pick_below() {
+    if ! (( g_opt_is_top_to_bottom )) && [[ -z "$1" ]]; then
+        ui::list::pick_above do_not_back
+        return 0
+    fi
+    declare -i pos="$g_ui_list_picking_pos"
+    declare -i filter_output_size=0
+    stream::get_filter_output_size filter_output_size
+    (( filter_output_size == 0 )) && return 0
+    pos=$(( pos % filter_output_size ))
+    (( pos++ ))
+    ui::list::pick_to "$pos"
+}
+
+function ui::list::pick_above() {
+    if ! (( g_opt_is_top_to_bottom )) && [[ -z "$1" ]]; then
+        ui::list::pick_below do_not_back
+        return 0
+    fi
+    declare -i pos="$g_ui_list_picking_pos"
+    declare -i filter_output_size=0
+    stream::get_filter_output_size filter_output_size
+    (( filter_output_size == 0 )) && return 0
+    (( pos-- ))
+    (( pos <= 0 )) \
+        && pos="$filter_output_size"
+    ui::list::pick_to "$pos"
+}
+
+function ui::list::pick_page_down() {
+    if ! (( g_opt_is_top_to_bottom )) && [[ -z "$1" ]]; then
+        ui::list::pick_page_up do_not_back
+        return 0
+    fi
+    declare -i pos="$g_ui_list_picking_pos"
+    declare -i filter_output_size=0
+    stream::get_filter_output_size filter_output_size
+    (( filter_output_size == 0 )) && return 0
+    utils::min pos "$filter_output_size" $(( pos + _ui_list_height ))
+    ui::list::pick_to "$pos"
+}
+
+function ui::list::pick_page_up() {
+    if ! (( g_opt_is_top_to_bottom )) && [[ -z "$1" ]]; then
+        ui::list::pick_page_down do_not_back
+        return 0
+    fi
+    declare -i pos="$g_ui_list_picking_pos"
+    declare -i filter_output_size=0
+    stream::get_filter_output_size filter_output_size
+    (( filter_output_size == 0 )) && return 0
+    utils::max pos 1 $(( pos - _ui_list_height ))
+    ui::list::pick_to "$pos"
+}
+
+function ui::list::pick_to() {
+    declare -i last_pos="$g_ui_list_picking_pos"
+    g_ui_list_picking_pos="$1"
+    ui::list::_refresh_line "$last_pos"
+    ui::list::_refresh_line "$g_ui_list_picking_pos"
+}
+
+function ui::list::toggle() {
+    declare -i picking_index=$(( g_ui_list_picking_pos - 1 ))
+    declare -i filter_output_size=0
+    stream::get_filter_output_size filter_output_size
+    declare -i i=0
+    (( filter_output_size == 0 )) && return 0
+    if (( picking_index < 0 )); then
+        if (( _ui_list_picked_count < filter_output_size )); then # select all
+            for (( i = 0; i < filter_output_size; i++ )); do
+                _ui_list_picked[$i]=1
+            done
+            _ui_list_picked_count="$filter_output_size"
+            ui::list::_refresh
+        else # unselect all
+            ui::list::clear_picked
+            ui::list::_refresh
+        fi
+    else
+        utils::reverse "_ui_list_picked[$picking_index]"
+        if (( "${_ui_list_picked[$picking_index]}" )); then
+            (( _ui_list_picked_count++ ))
+        else
+            (( _ui_list_picked_count-- ))
+        fi
+        ui::list::_refresh_line "$g_ui_list_picking_pos"
+    fi
+}
+
+function ui::list::clear_picked() {
+    local key=''
+    for key in "${!_ui_list_picked[@]}"; do
+        _ui_list_picked[$key]=0
+    done
+    _ui_list_picked_count=0
+}
+
+function ui::list::_refresh_line() {
+    declare -i pos="$1"
+    declare -i index=$(( pos - 1 ))
+    declare -i draw_i=$(( index - _ui_list_data_window_index ))
+    if (( draw_i < 0 )) || (( draw_i >= _ui_list_height )); then
+        ui::list::_refresh
+        return 0
+    fi
+    ui::list::_write_line "$draw_i" "$index"
+}
+
+function ui::list::_refresh() {
+    declare -i from="${1:-0}" to="${2:-$_ui_list_height}"
+    declare -i i=0
+    declare -i draw_i=0
+    declare -i data_i=0
+    declare -i picking_index=$(( g_ui_list_picking_pos - 1 ))
+    declare -i filter_output_size=0
+    stream::get_filter_output_size filter_output_size
+
+    (( _ui_list_data_window_index >= filter_output_size )) \
+        && _ui_list_data_window_index=0
+
+    (( picking_index >= 0 )) \
+        && utils::min _ui_list_data_window_index \
+            "$_ui_list_data_window_index" \
+            "$picking_index"
+
+    utils::max _ui_list_data_window_index \
+        "$_ui_list_data_window_index" \
+        $(( g_ui_list_picking_pos - _ui_list_height ))
+
+    utils::min _ui_list_visual_height \
+        "$_ui_list_height" \
+        $(( filter_output_size - _ui_list_data_window_index ))
+    _ui_list_last_last_line="${g_stream_filter_output[filter_output_size - 1]}"
+
+    utils::max from 0 "$from"
+    utils::min to "$to" "$_ui_list_height"
+    for (( i = from; i < to; i++ )); do
+        draw_i=$(( i ))
+        data_i=$(( _ui_list_data_window_index + i ))
+        ui::list::_write_line "$draw_i" "$data_i"
+    done
+}
+
+function ui::list::lazy_refresh() {
+    declare -i height=0
+    declare -i filter_output_size=0
+    stream::get_filter_output_size filter_output_size
+    declare -i data_height=$(( filter_output_size - _ui_list_data_window_index ))
+    utils::min height "$_ui_list_height" "$data_height"
+    local last_line="${g_stream_filter_output[filter_output_size - 1]}"
+    if (( height != _ui_list_visual_height )) \
+        || [[ "$last_line" != "$_ui_list_last_last_line" \
+            && "$data_height" -le "$_ui_list_height" ]]; then
+        ui::list::_refresh $(( _ui_list_visual_height - 1 )) "$height"
+    fi
+}
+
+function ui::list::clear() {
+    declare -i i=0
+    for (( i = 0; i < _ui_list_height; i++ )); do
+        ui::mv_cl $(( i + _ui_list_pos ))
+    done
+}
+
+function ui::list::_write_line() {
+    declare -i draw_i="$1"
+    declare -i data_i="$2"
+    declare -i picking_index=$(( g_ui_list_picking_pos - 1 ))
+    local sign_picking=''
+    local sign_picked=''
+    local style=''
+    local text="${g_stream_filter_output[data_i]}"
+    if (( picking_index == data_i )); then
+        sign_picking="$g_ui_sign_picking"
+        style="$g_ui_style_picking"
+        text="${text//$g_esc\[*(0)m/$g_esc_sgr_reset$g_ui_style_picking}"
+    else
+        sign_picking=' '
+    fi
+    if (( ${_ui_list_picked[$data_i]} )); then
+        sign_picked="$g_ui_sign_picked"
+    else
+        sign_picked=' '
+    fi
+    if (( g_opt_is_top_to_bottom )); then
+        draw_i=$(( draw_i + _ui_list_pos ))
+    else
+        draw_i=$(( _ui_list_height - draw_i ))
+    fi
+    ui::mv_cl "$draw_i"
+    ui::writef '%s%s%s%s ' \
+        "$style" \
+        "$sign_picking" \
+        "$sign_picked" \
+        "$text"
+}
+
+declare -A _timer_cmds=()
+declare -A _timer_delays=()
+declare -A _timer_is_invokeds=()
+
+function timer::register() {
+    _timer_cmds["$1"]="$2"
+    _timer_delays["$1"]=0
+    _timer_is_invokeds["$1"]=1
+}
+
+function timer::is_register() {
+    [[ -n "${_timer_cmds["$1"]}" ]]
+}
+
+function timer::unregister() {
+    unset "_timer_cmds[$1]"
+    unset "_timer_delays[$1]"
+    unset "_timer_is_invokeds[$1]"
+}
+
+function timer::invoke() {
+    [[ -v _timer_cmds["$1"] ]] || return 1
+    _timer_delays["$1"]="$2"
+    _timer_is_invokeds["$1"]=0
+}
+
+function timer::trigger() {
+    local cmd='' key=''
+    declare -i delay=0
+    declare -i is_invoked=0
+    for key in "${!_timer_cmds[@]}"; do
+        cmd="${_timer_cmds[$key]}"
+        delay="${_timer_delays[$key]}"
+        is_invoked="${_timer_is_invokeds[$key]}"
+        (( is_invoked )) && continue
+        if (( "$delay" > 0 ));then
+            _timer_delays["$key"]=$(( delay - 1 ))
+            continue
+        fi
+        _timer_is_invokeds["$key"]=1
+        "$cmd"
+    done
+}
+
+declare -a _message_msgs=()
+declare -a _message_msg_conds=()
+declare -i _message_is_updated=0
+_message_tmp=''
+timer::register "message_rm_tmp_counter" "message::_timer_handle_rm_tmp_msg"
+
+function message::set_message() {
+    declare -i level="$1"
+    local msg="$2" cond="$3"
+    _message_msgs[level]="$msg"
+    _message_msg_conds[level]="$cond"
+    _message_is_updated=1
+}
+
+function message::set_message_tmp() {
+    _message_tmp="$1"
+    timer::invoke "message_rm_tmp_counter" "$2"
+    _message_is_updated=1
+}
+
+function message::_timer_handle_rm_tmp_msg(){
+    _message_tmp=''
+    _message_is_updated=1
+}
+
+function message::_update_msg_by_cond() {
+    declare -i msg_count="${#_message_msgs[@]}"
+    (( msg_count <= 0 )) && return 0
+    local cond="${_message_msg_conds[-1]}"
+    declare -i re
+    "$cond"
+    re="$?"
+    if (( re != 0 )); then # this message is over
+        unset "_message_msgs[-1]"
+        unset "_message_msg_conds[-1]"
+        _message_is_updated=1
+        message::_update_msg_by_cond
+    fi
+}
+
+function message::get_message() {
+    message::_update_msg_by_cond
+    declare -i l_get_message_count="${#_message_msgs[@]}"
+    :
+    local l_get_message_top=''
+    (( l_get_message_count > 0 )) \
+        && l_get_message_top="${_message_msgs[-1]}"
+    printf -v "$1" '%s' "${_message_tmp:-$l_get_message_top}"
+    :
+    _message_is_updated=0
+}
+
+function message::is_updated() {
+    message::_update_msg_by_cond
+    if (( _message_is_updated )); then
+        return 0
+    else
+        return 1
+    fi
+}
+
+declare -i _ui_banner_pos=0
+declare -i _ui_banner_last_size=0
+declare -i _ui_banner_last_picking_pos=0
+declare -i _ui_banner_is_size_change=0
+
+function ui::banner::init() {
+    if (( g_opt_is_top_to_bottom )); then
+        _ui_banner_pos=2
+    else
+        _ui_banner_pos=$(( g_ui_height - 1 ))
+    fi
+    _ui_banner_is_size_change=1
+}
+
+function ui::banner::_refresh() {
+    declare -i filter_output_size=0
+    local msg=''
+    message::get_message msg
+    stream::get_filter_output_size filter_output_size
+    ui::mv_cl "$_ui_banner_pos"
+    ui::writef "$g_ui_banner" \
+        "$g_ui_list_picking_pos" \
+        "$filter_output_size" \
+        "$msg"
+    _ui_banner_last_picking_pos="$g_ui_list_picking_pos"
+    _ui_banner_last_size="$filter_output_size"
+    _ui_banner_is_size_change=0
+}
+
+function ui::banner::lazy_refresh() {
+    declare -i filter_output_size=0
+    stream::get_filter_output_size filter_output_size
+    if (( _ui_banner_last_picking_pos != g_ui_list_picking_pos )) \
+        || (( _ui_banner_last_size != filter_output_size )) \
+        || (( _ui_banner_is_size_change )) \
+        || message::is_updated; then
+        ui::banner::_refresh
+    fi
+}
+
+_ui_editor_origin_input=''
+_ui_editor_input_buf=''
+declare -i _ui_editor_pos=0
+declare -i _ui_editor_shift=0
+declare -i _ui_editor_is_query_change=1
+declare -i _ui_editor_is_cursor_move=1
+
+declare -a _ui_editor_query=( '' )
+declare -i _ui_editor_index=0
+declare -i _ui_editor_cursor_window_index=0
+declare -i _ui_editor_cursor_pos=1
+
+function ui::editor::init() {
+    if (( g_opt_is_top_to_bottom )); then
+        _ui_editor_pos=1
+    else
+        _ui_editor_pos=g_ui_height
+    fi
+    utils::width _ui_editor_shift "$g_ui_ps2"
+    _ui_editor_is_query_change=1
+}
+
+function ui::editor::replace() {
+    ui::editor::drain_input_buf
+    ui::editor::get_replaced_text g_ui_input "$1"
+    ui::editor::update_query
+    _ui_editor_cursor_window_index=0
+    _ui_editor_is_query_change=1
+}
+
+function ui::editor::input() {
+    _ui_editor_input_buf+="$1"
+    _ui_editor_is_query_change=1
+}
+
+function ui::editor::accept() {
+    ui::editor::drain_input_buf
+    _ui_editor_origin_input="$g_ui_input"
+}
+
+function ui::editor::abort() {
+    _ui_editor_input_buf=''
+    g_ui_input="$_ui_editor_origin_input"
+    ui::editor::update_query
+    (( _ui_editor_cursor_window_index > _ui_editor_index )) \
+        && _ui_editor_cursor_window_index=0
+    _ui_editor_is_query_change=1
+}
+
+function ui::editor::delete() {
+    ui::editor::drain_input_buf
+    declare -i i="$_ui_editor_index"
+    (( i + 1 == "${#_ui_editor_query[@]}" )) && return 1
+    unset "_ui_editor_query[$i]"
+    _ui_editor_query=( "${_ui_editor_query[@]}" )
+    local IFS=''
+    g_ui_input="${_ui_editor_query[*]}"
+    _ui_editor_origin_input="$g_ui_input"
+    _ui_editor_is_query_change=1
+}
+
+function ui::editor::backspace() {
+    ui::editor::drain_input_buf
+    (( _ui_editor_index == 0 )) && return 1
+    (( _ui_editor_index-- ))
+    unset "_ui_editor_query[$_ui_editor_index]"
+    _ui_editor_query=( "${_ui_editor_query[@]}" )
+    local IFS=''
+    g_ui_input="${_ui_editor_query[*]}"
+    _ui_editor_origin_input="$g_ui_input"
+    _ui_editor_is_query_change=1
+}
+
+function ui::editor::_get_next_word_index() {
+    declare -i l_next_word_index_dire=$(( "$2" % 2 ))
+    declare -i l_next_word_index_i=$(( _ui_editor_index + l_next_word_index_dire ))
+    declare -i l_next_word_index_max=$(( "${#_ui_editor_query[@]}" - 1 ))
+    if (( l_next_word_index_dire == 0
+        || l_next_word_index_i < 0
+        || l_next_word_index_i > l_next_word_index_max )); then
+        printf -v "$1" '%d' "$_ui_editor_index"
+        return 0
+    fi
+    declare -i l_next_word_index_head_blank=0
+    local l_next_word_index_div='!"#$%&'\''()*+,./:;<=>?@[\^`{|}~'
+    local l_next_word_index_c="${_ui_editor_query[l_next_word_index_i]}"
+    if [[ "$l_next_word_index_c" == *["$l_next_word_index_div"]* ]]; then
+        printf -v "$1" '%d' "$l_next_word_index_i"
+        return 0
+    elif [[ "$l_next_word_index_c" =~ ^[[:blank:]]*$ ]]; then
+        l_next_word_index_head_blank=1
+    else
+        l_next_word_index_head_blank=0
+    fi
+    l_next_word_index_i=$(( l_next_word_index_i + l_next_word_index_dire ))
+    while (( l_next_word_index_i >= 0
+        && l_next_word_index_i <= l_next_word_index_max )); do
+        l_next_word_index_c="${_ui_editor_query[l_next_word_index_i]}"
+        if [[ "$l_next_word_index_c" == *["$l_next_word_index_div"]* ]]; then
+            if (( l_next_word_index_head_blank )); then
+                break
+            else
+                l_next_word_index_i=$(( l_next_word_index_i - l_next_word_index_dire ))
+                break
+            fi
+        elif [[ "$l_next_word_index_c" =~ ^[[:blank:]]*$ ]]; then
+            if ! (( l_next_word_index_head_blank )); then
+                l_next_word_index_i=$(( l_next_word_index_i - l_next_word_index_dire ))
+                break
+            fi
+        else
+            l_next_word_index_head_blank=0
+        fi
+        l_next_word_index_i=$(( l_next_word_index_i + l_next_word_index_dire ))
+    done
+    (( l_next_word_index_dire < 0 )) \
+        && utils::max l_next_word_index_i 0 "$l_next_word_index_i"
+    (( l_next_word_index_dire > 0 )) \
+        && utils::min l_next_word_index_i \
+            "$l_next_word_index_max" \
+            "$l_next_word_index_i"
+    printf -v "$1" '%d' "$l_next_word_index_i"
+}
+
+function ui::editor::del_word() {
+    ui::editor::drain_input_buf
+    (( _ui_editor_index == 0 )) && return 1
+    declare -i i="$_ui_editor_index" next_i=0
+    ui::editor::_get_next_word_index next_i -1
+    while (( i-- > next_i )); do
+        unset "_ui_editor_query[$i]"
+    done
+    _ui_editor_index="$next_i"
+    _ui_editor_query=( "${_ui_editor_query[@]}" )
+    local IFS=''
+    g_ui_input="${_ui_editor_query[*]}"
+    _ui_editor_origin_input="$g_ui_input"
+    _ui_editor_is_query_change=1
+}
+
+function ui::editor::del_line() {
+    ui::editor::drain_input_buf
+    (( _ui_editor_index == 0 )) && return 1
+    declare -i i="$_ui_editor_index"
+    while (( i-- > 0 )); do
+        unset "_ui_editor_query[$i]"
+    done
+    _ui_editor_index=0
+    _ui_editor_query=( "${_ui_editor_query[@]}" )
+    local IFS=''
+    g_ui_input="${_ui_editor_query[*]}"
+    _ui_editor_origin_input="$g_ui_input"
+    _ui_editor_is_query_change=1
+}
+
+function ui::editor::kill_line() {
+    ui::editor::drain_input_buf
+    declare -i i="$_ui_editor_index" l="${#_ui_editor_query[@]}"
+    (( i == l - 1 )) && return 1
+    while (( i < l - 1 )); do
+        unset "_ui_editor_query[$i]"
+        (( i++ ))
+    done
+    _ui_editor_query=( "${_ui_editor_query[@]}" )
+    _ui_editor_index=$(( "${#_ui_editor_query[@]}" - 1 ))
+    local IFS=''
+    g_ui_input="${_ui_editor_query[*]}"
+    _ui_editor_origin_input="$g_ui_input"
+    _ui_editor_is_query_change=1
+}
+
+function ui::editor::cursor_back() {
+    ui::editor::drain_input_buf
+    utils::max _ui_editor_index 0 $(( _ui_editor_index - 1 ))
+    _ui_editor_is_cursor_move=1
+}
+
+function ui::editor::cursor_forward() {
+    ui::editor::drain_input_buf
+    utils::min _ui_editor_index \
+        $(( "${#_ui_editor_query[@]}" - 1 )) \
+        $(( _ui_editor_index + 1 ))
+    _ui_editor_is_cursor_move=1
+}
+
+function ui::editor::cursor_back_word() {
+    ui::editor::drain_input_buf
+    ui::editor::_get_next_word_index _ui_editor_index -1
+    _ui_editor_is_cursor_move=1
+}
+
+function ui::editor::cursor_forward_word() {
+    ui::editor::drain_input_buf
+    ui::editor::_get_next_word_index _ui_editor_index 1
+    _ui_editor_is_cursor_move=1
+}
+
+function ui::editor::cursor_home() {
+    ui::editor::drain_input_buf
+    _ui_editor_index=0
+    _ui_editor_is_cursor_move=1
+}
+
+function ui::editor::cursor_end() {
+    ui::editor::drain_input_buf
+    _ui_editor_index=$(( "${#_ui_editor_query[@]}" - 1 ))
+    _ui_editor_is_cursor_move=1
+}
+
+function ui::editor::_refresh() {
+    ui::mv_cl "$_ui_editor_pos"
+    local IFS=''
+    ui::writef '%s%s ' \
+        "$g_ui_ps2" \
+        "${_ui_editor_query[*]:$_ui_editor_cursor_window_index}"
+    ui::move "$_ui_editor_pos" "$_ui_editor_cursor_pos"
+}
+
+function ui::editor::_refresh_cursor() {
+    declare -i w=0 w_cur=0 w_max=$(( g_ui_width - _ui_editor_shift - 1 ))
+    if (( _ui_editor_index <= _ui_editor_cursor_window_index
+        && _ui_editor_cursor_window_index > 0 )); then
+        utils::max _ui_editor_cursor_window_index 0 $(( _ui_editor_index - 1 ))
+        w_cur=0
+        (( _ui_editor_cursor_window_index > 0 )) \
+            && utils::width w_cur "${_ui_editor_query[$_ui_editor_cursor_window_index]}"
+        _ui_editor_cursor_pos=$(( _ui_editor_shift + w_cur  + 1 ))
+        _ui_editor_is_query_change=1
+        return
+    fi
+    declare -i i="$_ui_editor_cursor_window_index"
+    for (( i="$_ui_editor_cursor_window_index"; i < _ui_editor_index; i++ )); do
+        utils::width w_cur "${_ui_editor_query[$i]}"
+        w+="$w_cur"
+        while (( w >= w_max && _ui_editor_cursor_window_index < i)); do
+            utils::width w_cur "${_ui_editor_query[$_ui_editor_cursor_window_index]}"
+            w=$(( w - w_cur ))
+            _ui_editor_cursor_window_index+=1
+            _ui_editor_is_query_change=1
+        done
+    done
+    _ui_editor_cursor_pos=$(( _ui_editor_shift + w + 1 ))
+    if ! (( _ui_editor_is_query_change )); then
+        ui::move "$_ui_editor_pos" "$_ui_editor_cursor_pos"
+    fi
+}
+
+function ui::editor::lazy_refresh() {
+    ui::editor::drain_input_buf
+    if (( _ui_editor_pos != g_ui_cursor_row )); then
+        ui::move "$_ui_editor_pos" "$_ui_editor_cursor_pos"
+    fi
+    if (( _ui_editor_is_cursor_move )) \
+        || (( _ui_editor_is_query_change )); then
+        ui::editor::_refresh_cursor
+        _ui_editor_is_cursor_move=0
+    fi
+    if (( _ui_editor_is_query_change )); then
+        :
+        :
+        ui::editor::_refresh
+        _ui_editor_is_query_change=0
+    fi
+}
+
+function ui::editor::get_replaced_text() {
+    local l_get_replaced_text=''
+    if (( g_opt_is_pattern_mode )); then
+        :
+        utils::replace l_get_replaced_text \
+            "$g_opt_replace_pattern" \
+            "$_ui_editor_origin_input" \
+            "$2"
+    else
+        :
+        "$g_opt_replace_command" "$_ui_editor_origin_input" "$2"
+        l_get_replaced_text="$BACO_REPLACE_RESULT"
+    fi
+    l_get_replaced_text="${l_get_replaced_text//$g_esc\[*(:|;|[0-9])+(m|K)/}"
+    printf -v "$1" '%s' "$l_get_replaced_text"
+}
+
+function ui::editor::update_query() {
+    declare -i last_l="${#_ui_editor_query[@]}" new_l=0
+    utils::seg _ui_editor_query "$g_ui_input"
+    _ui_editor_query+=( '' )
+    new_l="${#_ui_editor_query[@]}"
+    if (( new_l > last_l )); then
+        _ui_editor_index+=$(( new_l - last_l ))
+    fi
+    utils::min _ui_editor_index "$_ui_editor_index" $(( new_l - 1 ))
+}
+
+function ui::editor::drain_input_buf() {
+    [[ -z "$_ui_editor_input_buf" ]] && return 0
+    declare -a arr_left=( "${_ui_editor_query[@]:0:$_ui_editor_index}" )
+    declare -a arr_right=( "${_ui_editor_query[@]:$_ui_editor_index}" )
+    local IFS=''
+    g_ui_input="${arr_left[*]}${_ui_editor_input_buf}${arr_right[*]}"
+    g_ui_input="${g_ui_input//$g_esc\[*(:|;|[0-9])+(m|K)/}"
+    _ui_editor_origin_input="$g_ui_input"
+    _ui_editor_input_buf=''
+    ui::editor::update_query
+}
+
+_key_all=''
+declare -i _key_index=0
+_key_cmd=''
+
+function key::read_key() {
+    _key_all=''
+    _key_index=0
+    if (( g_stream_is_stdin_loading )) \
+        || (( g_stream_is_filter_loading )); then
+        key::_read_tty_in _ 0 && key::_read_tty_in _key_all
+    else
+        key::_read_tty_in _key_all
+    fi
+    local key='' keys=''
+    while key::_get_next key; do
+        keys="$key"
+        [[ "$keys" == "$g_esc" ]] \
+            && key::_read_esc_seq keys
+        key::_handle_keys "$keys"
+    done
+}
+
+function key::_read_tty_in() {
+    local l_read_tty_in_t="0.01"
+    [[ -n "$2" ]] && l_read_tty_in_t="$2"
+    if [[ "$l_read_tty_in_t" == '0' ]]; then
+        read -t 0 <&"$g_tty"
+        return "$?"
+    fi
+    local l_read_tty_in_keys=''
+    IFS= LC_ALL=C read -r -t "$l_read_tty_in_t" l_read_tty_in_keys <&"$g_tty"
+    printf -v "$1" '%s' "$l_read_tty_in_keys"
+    if [[ -n "$l_read_tty_in_keys" ]]; then
+        :
+        return 0
+    else
+        return 1
+    fi
+}
+
+function key::_get_next() {
+    declare -i l_get_next_last_index=$(( "${#_key_all}" - 1 ))
+    local l_get_next_append=''
+    if (( l_get_next_last_index < _key_index )); then
+        [[ -z "$2" ]] && return 1
+        key::_read_tty_in l_get_next_append "$2"
+        _key_all+="$l_get_next_append"
+    fi
+    l_get_next_last_index=$(( "${#_key_all}" - 1 ))
+    (( l_get_next_last_index < _key_index )) && return 1
+    printf -v "$1" '%s' "${_key_all:$_key_index:1}"
+    (( _key_index++ ))
+    return 0
+}
+
+function key::_read_esc_seq() {
+    local LC_ALL=C
+    local l_read_esc_seq_key='' l_read_esc_seq_keys=''
+    key::_get_next l_read_esc_seq_key 0.1 || return 0
+    l_read_esc_seq_keys+="$l_read_esc_seq_key"
+    if [[ "$l_read_esc_seq_key" == O ]]; then
+        key::_get_next l_read_esc_seq_key 0.1 \
+            && l_read_esc_seq_keys+="$l_read_esc_seq_key"
+    elif [[ "$l_read_esc_seq_key" == '[' ]]; then
+        while key::_get_next l_read_esc_seq_key 0.1; do
+            l_read_esc_seq_keys+="$l_read_esc_seq_key"
+            # shellcheck disable=SC2053
+            [[ "$l_read_esc_seq_key" == $g_esc_final_byte ]] && break
+        done
+    fi
+    printf -v "$1" '%s' "${g_esc}${l_read_esc_seq_keys}"
+}
+
+function key::_handle_keys() {
+    :
+    # shellcheck disable=SC2254
+    case "$1" in
+        '') ;;
+        $g_keymap_edit_input)
+            :
+            timer::unregister tail_mode
+            ui::editor::input "$1"
+            timer::invoke refresh_filter 15
+            ;;
+        $g_keymap_confirm)
+            :
+            ui::editor::drain_input_buf
+            ui::close
+            if ui::list::is_multi; then
+                declare -a picked
+                ui::list::get_picked_list picked
+                local v='' replaced=''
+                for v in "${picked[@]}"; do
+                    ui::editor::get_replaced_text replaced "$v"
+                    printf '%s\n' "$replaced"
+                done
+            else
+                printf '%s' "$g_ui_input"
+            fi
+            exit 0
+            ;;
+        $g_keymap_accept)
+            :
+            ui::editor::accept
+            timer::invoke refresh_filter 0
+            ;;
+        $g_keymap_abort)
+            :
+            timer::unregister tail_mode
+            if (( g_ui_list_picking_pos == 0 )); then
+                exit 130
+            else
+                ui::list::leave
+                ui::editor::abort
+            fi
+            ;;
+        $g_keymap_pick_below)
+            :
+            timer::unregister tail_mode
+            ui::list::pick_below
+            local picking_text=''
+            ui::list::get_picking_text picking_text \
+                && ui::editor::replace "$picking_text"
+            ;;
+        $g_keymap_pick_above)
+            :
+            timer::unregister tail_mode
+            ui::list::pick_above
+            local picking_text=''
+            ui::list::get_picking_text picking_text \
+                && ui::editor::replace "$picking_text"
+            ;;
+        $g_keymap_pick_page_down)
+            :
+            timer::unregister tail_mode
+            ui::list::pick_page_down
+            local picking_text=''
+            ui::list::get_picking_text picking_text \
+                && ui::editor::replace "$picking_text"
+            ;;
+        $g_keymap_pick_page_up)
+            :
+            timer::unregister tail_mode
+            ui::list::pick_page_up
+            local picking_text=''
+            ui::list::get_picking_text picking_text \
+                && ui::editor::replace "$picking_text"
+            ;;
+        $g_keymap_edit_back)
+            :
+            ui::editor::cursor_back
+            ;;
+        $g_keymap_edit_forward)
+            :
+            ui::editor::cursor_forward
+            ;;
+        $g_keymap_edit_home)
+            :
+            ui::editor::cursor_home
+            ;;
+        $g_keymap_edit_end)
+            :
+            ui::editor::cursor_end
+            ;;
+        $g_keymap_edit_back_word)
+            :
+            ui::editor::cursor_back_word
+            ;;
+        $g_keymap_edit_forward_word)
+            :
+            ui::editor::cursor_forward_word
+            ;;
+        $g_keymap_edit_backspace)
+            :
+            timer::unregister tail_mode
+            ui::editor::backspace \
+                && timer::invoke refresh_filter 15
+            ;;
+        $g_keymap_edit_delete)
+            :
+            timer::unregister tail_mode
+            ui::editor::delete \
+                && timer::invoke refresh_filter 15
+            ;;
+        $g_keymap_edit_del_word)
+            :
+            timer::unregister tail_mode
+            ui::editor::del_word \
+                && timer::invoke refresh_filter 15
+            ;;
+        $g_keymap_edit_del_line)
+            :
+            timer::unregister tail_mode
+            ui::editor::del_line \
+                && timer::invoke refresh_filter 15
+            ;;
+        $g_keymap_edit_kill_line)
+            :
+            timer::unregister tail_mode
+            ui::editor::kill_line \
+                && timer::invoke refresh_filter 15
+            ;;
+        $g_keymap_multi_toggle)
+            :
+            ui::list::toggle
+            ;;
+        $g_keymap_list_tail_mode)
+            :
+            if timer::is_register tail_mode ; then
+                timer::unregister tail_mode
+            else
+                key::start_tail_mode
+            fi
+            ;;
+        $g_keymap_execute)
+            :
+            local cmd=''
+            ui::editor::drain_input_buf
+            ui::close
+            read -E -i "$_key_cmd" -r \
+                -p 'input command: ' _key_cmd \
+                <&"$g_tty" 1>&"$g_tty" 2>&"$g_tty"
+            if ui::list::is_multi; then
+                eval "$_key_cmd" < <(
+                    declare -a picked
+                    ui::list::get_picked_list picked
+                    local v='' replaced=''
+                    for v in "${picked[@]}"; do
+                        ui::editor::get_replaced_text replaced "$v"
+                        printf '%s\n' "$replaced"
+                    done
+                )
+            else
+                eval "$_key_cmd \"\$g_ui_input\""
+            fi
+            ui::printf '\n%s' "Press any key to continue..."
+            read -r -n 1 _ <&"$g_tty"
+            ui::move 1
+            ui::printf "${g_esc_sgr_reset}${g_esc_csi_clear_to_eos}"
+            ui::open
+            kill -WINCH $$
+            ;;
+        *) ;;
+    esac
+}
+
+function key::start_tail_mode() {
+    timer::register tail_mode key::_tail_mode_handle
+    message::set_message \
+        1 \
+        'tailing...' \
+        'key::_msg_cond_tailing'
+    timer::invoke tail_mode 15
+}
+
+function key::_tail_mode_handle() {
+    declare -i filter_output_size=0
+    stream::get_filter_output_size filter_output_size
+    if (( g_ui_list_picking_pos != filter_output_size )); then
+        ui::list::pick_to "$filter_output_size"
+        local picking_text=''
+        ui::list::get_picking_text picking_text \
+            && ui::editor::replace "$picking_text"
+    fi
+    timer::invoke tail_mode 15
+}
+
+function key::_msg_cond_tailing() {
+    if timer::is_register tail_mode ; then
+        return 0
+    else
+        return 1
+    fi
+}
+
+timer::register refresh_filter 'loop::_timer_handle_refresh_filter'
+
+function loop::_timer_handle_refresh_filter() {
+    ui::list::leave
+    ui::list::clear_picked
+    ui::list::clear
+    ui::editor::abort
+    stream::run_filter
+    message::set_message \
+        0 \
+        'loading...' \
+        'loop::_msg_cond_loading'
+}
+
+function loop::_msg_cond_loading() {
+    if (( g_stream_is_filter_loading )); then
+        return 0
+    else
+        return 1
+    fi
+}
+
+function loop::start() {
+    ui::init_base_col_row
+    ui::open
+    ui::list::init
+    ui::banner::init
+    ui::editor::init
+    ui::editor::input "$g_opt_query"
+    ui::editor::accept
+    ui::editor::cursor_end
+    timer::invoke refresh_filter 0
+    (( g_opt_is_tail_mode )) && key::start_tail_mode
+    :
+    while :; do
+        loop::_task_trigger_timer
+        loop::_task_read_stdin_block
+        loop::_task_read_filter_block
+        loop::_task_read_key
+        loop::_task_refresh_size
+        loop::_task_draw_ui
+    done
+}
+
+function loop::_task_trigger_timer() {
+    timer::trigger
+}
+
+function loop::_task_refresh_size() {
+    (( g_ui_is_size_changed )) || return 0
+    g_ui_is_size_changed=0
+    ui::refresh_size
+    ui::move 1
+    ui::write "${g_esc_sgr_reset}${g_esc_csi_clear_to_eos}"
+    ui::list::init
+    ui::banner::init
+    ui::editor::init
+}
+
+function loop::_task_read_stdin_block() {
+    stream::read_stdin_block
+}
+
+function loop::_task_read_filter_block() {
+    stream::read_filter_block
+}
+
+function loop::_task_read_key() {
+    key::read_key
+}
+
+function loop::_task_draw_ui() {
+    ui::list::lazy_refresh
+    ui::banner::lazy_refresh
+    ui::editor::lazy_refresh
+    ui::draw
+}
+
+function main() {
+    init::all
+    args::read "$@"
+    loop::start
+    :
+}
+
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+    main "$@"
+fi

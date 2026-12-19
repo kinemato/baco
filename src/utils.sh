@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 
-[[ "${picker_utils_loaded+x}" ]] && return 0
-picker_utils_loaded=x
+[[ "${baco_utils_loaded+x}" ]] && return 0
+baco_utils_loaded=x
 
-source "${PICKER_ROOT}/debug.sh"
+source "${BACO_ROOT}/debug.sh"
 #@META
 
 declare -A _utils_width_cache=()
 
 function utils::die() {
-    printf 'picker: ' >&2
+    printf 'baco: ' >&2
     # shellcheck disable=SC2059
     printf "$@" >&2
     printf '\n' >&2

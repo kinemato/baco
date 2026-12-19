@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 
-[[ "${picker_key_loaded+x}" ]] && return 0
-picker_key_loaded=x
+[[ "${baco_key_loaded+x}" ]] && return 0
+baco_key_loaded=x
 
-source "${PICKER_ROOT}/debug.sh"
-source "${PICKER_ROOT}/ui.sh"
-source "${PICKER_ROOT}/ui.list.sh"
-source "${PICKER_ROOT}/ui.banner.sh"
-source "${PICKER_ROOT}/ui.editor.sh"
-source "${PICKER_ROOT}/timer.sh"
-source "${PICKER_ROOT}/message.sh"
+source "${BACO_ROOT}/debug.sh"
+source "${BACO_ROOT}/ui.sh"
+source "${BACO_ROOT}/ui.list.sh"
+source "${BACO_ROOT}/ui.banner.sh"
+source "${BACO_ROOT}/ui.editor.sh"
+source "${BACO_ROOT}/timer.sh"
+source "${BACO_ROOT}/message.sh"
 #@META
 
 _key_all=''
@@ -248,14 +248,11 @@ function key::_handle_keys() {
                 eval "$_key_cmd \"\$g_ui_input\""
             fi
             ui::printf '\n%s' "Press any key to continue..."
-            read -n 1 _ <&"$g_tty"
+            read -r -n 1 _ <&"$g_tty"
             ui::move 1
             ui::printf "${g_esc_sgr_reset}${g_esc_csi_clear_to_eos}"
             ui::open
             kill -WINCH $$
-            ;;
-        $g_keymap_execute_and_exit)
-            debug::log 'g_keymap_execute_and_exit: %q' "$1"
             ;;
         *) ;;
     esac

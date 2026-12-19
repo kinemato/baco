@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 
-[[ "${picker_loop_loaded+x}" ]] && return 0
-picker_loop_loaded=x
+[[ "${baco_loop_loaded+x}" ]] && return 0
+baco_loop_loaded=x
 
-source "${PICKER_ROOT}/debug.sh"
-source "${PICKER_ROOT}/stream.sh"
-source "${PICKER_ROOT}/key.sh"
-source "${PICKER_ROOT}/ui.sh"
-source "${PICKER_ROOT}/ui.list.sh"
-source "${PICKER_ROOT}/ui.banner.sh"
-source "${PICKER_ROOT}/ui.editor.sh"
-source "${PICKER_ROOT}/timer.sh"
+source "${BACO_ROOT}/debug.sh"
+source "${BACO_ROOT}/stream.sh"
+source "${BACO_ROOT}/key.sh"
+source "${BACO_ROOT}/ui.sh"
+source "${BACO_ROOT}/ui.list.sh"
+source "${BACO_ROOT}/ui.banner.sh"
+source "${BACO_ROOT}/ui.editor.sh"
+source "${BACO_ROOT}/timer.sh"
 #@META
 
 timer::register refresh_filter 'loop::_timer_handle_refresh_filter'

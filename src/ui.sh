@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 
-[[ "${picker_ui_loaded+x}" ]] && return 0
-picker_ui_loaded=x
+[[ "${baco_ui_loaded+x}" ]] && return 0
+baco_ui_loaded=x
 
-source "${PICKER_ROOT}/debug.sh"
-source "${PICKER_ROOT}/utils.sh"
+source "${BACO_ROOT}/debug.sh"
+source "${BACO_ROOT}/utils.sh"
 #@META
 
 _ui_written=''

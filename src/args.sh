@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 
-[[ "${picker_args_loaded+x}" ]] && return 0
-picker_args_loaded=x
+[[ "${baco_args_loaded+x}" ]] && return 0
+baco_args_loaded=x
 
-source "${PICKER_ROOT}/debug.sh"
-source "${PICKER_ROOT}/utils.sh"
+source "${BACO_ROOT}/debug.sh"
+source "${BACO_ROOT}/utils.sh"
 #@META
 
 declare -i _args_option_index

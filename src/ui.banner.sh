@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 
-[[ "${picker_ui_banner_loaded+x}" ]] && return 0
-picker_ui_banner_loaded=x
+[[ "${baco_ui_banner_loaded+x}" ]] && return 0
+baco_ui_banner_loaded=x
 
-source "${PICKER_ROOT}/debug.sh"
-source "${PICKER_ROOT}/ui.sh"
-source "${PICKER_ROOT}/message.sh"
-source "${PICKER_ROOT}/stream.sh"
+source "${BACO_ROOT}/debug.sh"
+source "${BACO_ROOT}/ui.sh"
+source "${BACO_ROOT}/message.sh"
+source "${BACO_ROOT}/stream.sh"
 #@META
 
 declare -i _ui_banner_pos=0

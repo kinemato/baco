@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 
-[[ "${picker_timer_loaded+x}" ]] && return 0
-picker_timer_loaded=x
+[[ "${baco_timer_loaded+x}" ]] && return 0
+baco_timer_loaded=x
 
-source "${PICKER_ROOT}/debug.sh"
+source "${BACO_ROOT}/debug.sh"
 #@META
 
 declare -A _timer_cmds=()

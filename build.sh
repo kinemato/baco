@@ -47,8 +47,8 @@ function _load_script(){
     LOADED+=("$pkg")
 }
 
-_load_script "picker"
+_load_script "baco"
 
-mv "$TARGET" "$SCRIPT_DIR/release/picker"
-chmod +x "$SCRIPT_DIR/release/picker"
-printf '%s\n'  "$SCRIPT_DIR/release/picker"
+mv "$TARGET" "$SCRIPT_DIR/release/baco"
+chmod +x "$SCRIPT_DIR/release/baco"
+printf '%s\n'  "$SCRIPT_DIR/release/baco"

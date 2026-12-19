@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+
+[[ "${BASH_SOURCE[0]}" != "$0" && "${BACO_ENTRY_LOADED+x}" ]] && return 0
+BACO_ENTRY_LOADED=x
+: "${BACO_ROOT:="$( cd -- "${BASH_SOURCE[0]%/*}" >/dev/null 2>&1 && pwd )"}"
+BACO_ROOT="${BACO_ROOT:-.}"
+
+source "${BACO_ROOT}/main.sh"
+#@META
+
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+    main "$@"
+fi

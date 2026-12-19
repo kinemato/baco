@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 
-[[ "${picker_message_loaded+x}" ]] && return 0
-picker_message_loaded=x
+[[ "${baco_message_loaded+x}" ]] && return 0
+baco_message_loaded=x
 
-source "${PICKER_ROOT}/debug.sh"
-source "${PICKER_ROOT}/utils.sh"
-source "${PICKER_ROOT}/timer.sh"
+source "${BACO_ROOT}/debug.sh"
+source "${BACO_ROOT}/utils.sh"
+source "${BACO_ROOT}/timer.sh"
 #@META
 
 declare -a _message_msgs=()
