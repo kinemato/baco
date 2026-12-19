@@ -51,12 +51,13 @@ function args::_read_short_options() {
     for (( i=0; i<${#1}; i++ )); do
         opt_short="${1:i:1}"
         case "$opt_short" in
-            q) opt_long='query' ;;
-            r) opt_long='replace-pattern' ;;
-            R) opt_long='replace-command' ;;
+            'q') opt_long='query' ;;
+            'r') opt_long='replace-pattern' ;;
+            'R') opt_long='replace-command' ;;
             # --reverse: long option only
-            h) opt_long='height' ;;
-            t) opt_long='tail' ;;
+            # --height: long option only
+            't') opt_long='tail' ;;
+            'h') opt_long='help' ;;
             *) opt_long='' ;;
         esac
         args::_read_long_options "$opt_short" "$opt_long"
@@ -124,6 +125,10 @@ function args::_read_long_options() {
         tail)
             g_opt_is_tail_mode=1
             ;;
+        help)
+            args::_print_help
+            exit 0
+            ;;
         *)
             utils::die 'unknown option -- %s' "$opt_name"
             ;;
@@ -137,4 +142,49 @@ function args::_get_opt_arg() {
     (( _args_option_index >= ${#_args_all[@]} )) \
         && utils::die 'wrong option -- %s: needs %s argument' \
             "$1" "$arg_count"
+}
+
+function args::_print_help() {
+    printf '%s\n' \
+        'Usage: baco [OPTIONS] [--] [FILTER...]' \
+        '' \
+        'Interactive filtering tool written in pure Bash.' \
+        '' \
+        'Options:' \
+        '  -q, --query STRING' \
+        '        Start with STRING as the initial query.' \
+        '  -r, --replace-pattern PATTERN' \
+        '        Use a Bash pattern expression to decide how a picked line' \
+        '        replaces the current query. The default //* replaces the' \
+        '        whole query.' \
+        '  -R, --replace-command COMMAND' \
+        '        Run COMMAND to build the replacement for each picked line.' \
+        '        COMMAND receives the query and the picked line, and must set' \
+        '        BACO_REPLACE_RESULT.' \
+        '      --reverse' \
+        '        Display the list from bottom to top.' \
+        '      --height N' \
+        '        Draw the interface in at most N lines. 0 means full screen.' \
+        '  -t, --tail' \
+        '        Keep following new lines appended to stdin.' \
+        '  -h, --help' \
+        '        Show this help message and exit.' \
+        '' \
+        'Arguments:' \
+        '  FILTER...' \
+        '        Command and arguments used to filter the input. The query is' \
+        '        appended as the last argument. Defaults to a built-in' \
+        '        case-insensitive matcher.' \
+        '' \
+        'Keys (defaults, configurable through BACO_KEYMAP_* variables):' \
+        '  Enter                Confirm and print the picked line(s).' \
+        '  Tab, Ctrl+Y          Accept the current query and refresh the list.' \
+        '  Esc, Ctrl+G          Abort, or leave multi-selection mode.' \
+        '  Alt+x                Execute a command on the picked line(s).' \
+        '  Ctrl+N, Down, Alt+j  Move the cursor down.' \
+        '  Ctrl+P, Up, Alt+k    Move the cursor up.' \
+        '  Ctrl+V, PageDown     Move one page down.' \
+        '  Alt+v, PageUp        Move one page up.' \
+        '  Ctrl+X               Toggle multi-selection.' \
+        '  Ctrl+T               Toggle tail mode.'
 }
