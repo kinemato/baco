@@ -231,6 +231,7 @@ function key::_handle_keys() {
             local cmd=''
             ui::editor::drain_input_buf
             ui::close
+            stty echo <&"$g_tty"
             read -E -i "$_key_cmd" -r \
                 -p 'input command: ' _key_cmd \
                 <&"$g_tty" 1>&"$g_tty" 2>&"$g_tty"
@@ -247,8 +248,9 @@ function key::_handle_keys() {
             else
                 eval "$_key_cmd \"\$g_ui_input\""
             fi
-            ui::printf '\n%s' "Press any key to continue..."
+            ui::printf '\n%s\n' "Press any key to continue..."
             read -r -n 1 _ <&"$g_tty"
+            stty -echo <&"$g_tty"
             ui::move 1
             ui::printf "${g_esc_sgr_reset}${g_esc_csi_clear_to_eos}"
             ui::open
