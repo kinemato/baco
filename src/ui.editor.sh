@@ -147,6 +147,23 @@ function ui::editor::del_word() {
     _ui_editor_is_query_change=1
 }
 
+function ui::editor::kill_word() {
+    ui::editor::drain_input_buf
+    declare -i i="$_ui_editor_index" next_i=0 l="${#_ui_editor_query[@]}"
+    (( i == l - 1 )) && return 1
+    ui::editor::_get_next_word_index next_i 1
+    while (( i < next_i )); do
+        unset "_ui_editor_query[$i]"
+        (( i++ ))
+    done
+    (( i != l - 1 )) && unset "_ui_editor_query[$i]"
+    _ui_editor_query=( "${_ui_editor_query[@]}" )
+    local IFS=''
+    g_ui_input="${_ui_editor_query[*]}"
+    _ui_editor_origin_input="$g_ui_input"
+    _ui_editor_is_query_change=1
+}
+
 function ui::editor::del_line() {
     ui::editor::drain_input_buf
     (( _ui_editor_index == 0 )) && return 1

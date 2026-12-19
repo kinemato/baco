@@ -202,6 +202,12 @@ function key::_handle_keys() {
             ui::editor::del_word \
                 && timer::invoke refresh_filter 15
             ;;
+        $g_keymap_kill_word)
+            debug::log 'g_keymap_kill_word: %q' "$1"
+            timer::unregister tail_mode
+            ui::editor::kill_word \
+                && timer::invoke refresh_filter 15
+            ;;
         $g_keymap_del_line)
             debug::log 'g_keymap_del_line: %q' "$1"
             timer::unregister tail_mode
