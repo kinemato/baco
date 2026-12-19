@@ -60,7 +60,7 @@ function init::_tty() {
         || utils::die 'cannot open /dev/tty'
     _init_stty_backup=$(stty -g <&"$g_tty") \
         || utils::die '/dev/tty is not a terminal'
-    stty -echo -icanon -ixon -iexten -icrnl isig intr '^C' min 1 time 0 \
+    stty -icanon -ixon -iexten -icrnl isig intr '^C' min 1 time 0 \
         <&"$g_tty" \
         || utils::die 'cannot configure terminal'
 

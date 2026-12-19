@@ -14,6 +14,7 @@ source "${PICKER_ROOT}/message.sh"
 
 _key_all=''
 declare -i _key_index=0
+_key_cmd=''
 
 function key::read_key() {
     _key_all=''
@@ -227,6 +228,34 @@ function key::_handle_keys() {
             ;;
         $g_keymap_execute)
             debug::log 'g_keymap_execute: %q' "$1"
+            local cmd=''
+            ui::editor::drain_input_buf
+            ui::close
+            read -E -i "$_key_cmd" -r \
+                -p 'input command: ' _key_cmd \
+                <&"$g_tty" 1>&"$g_tty" 2>&"$g_tty"
+            if ui::list::is_multi; then
+                eval "$_key_cmd" < <(
+                    declare -a picked
+                    ui::list::get_picked_list picked
+                    local v='' replaced=''
+                    for v in "${picked[@]}"; do
+                        ui::editor::get_replaced_text replaced "$v"
+                        printf '%s\n' "$replaced"
+                    done
+                )
+            else
+                eval "$_key_cmd \"\$g_ui_input\""
+            fi
+            ui::printf '\n%s' "Press any key to continue..."
+            read -n 1 _ <&"$g_tty"
+            ui::move 1
+            ui::printf "${g_esc_sgr_reset}${g_esc_csi_clear_to_eos}"
+            ui::open
+            kill -WINCH $$
+            ;;
+        $g_keymap_execute_and_exit)
+            debug::log 'g_keymap_execute_and_exit: %q' "$1"
             ;;
         *) ;;
     esac
