@@ -96,12 +96,12 @@ function init::_escape_sequence() {
 }
 
 function init::_ui() {
-    g_ui_ps2='> '
+    g_ui_ps2="${BACO_DEFAULT_PS2-> }"
     g_ui_input=''
-    g_ui_sign_picking='*'
-    g_ui_sign_picked='+'
-    g_ui_style_picking="$g_esc_sgr_reverse"
-    g_ui_banner='  (%s/%s) %s'
+    g_ui_sign_picking="${BACO_DEFAULT_PICKING_SIGN-*}"
+    g_ui_sign_picked="${BACO_DEFAULT_PICKED_SIGN-+}"
+    g_ui_style_picking="${BACO_DEFAULT_PICKING_STYLE-$g_esc_sgr_reverse}"
+    g_ui_banner="${BACO_DEFAULT_BANNER-  (%s/%s) %s}"
     declare -ig g_ui_cursor_row=1
     declare -ig g_ui_height=0
     declare -ig g_ui_width=0
@@ -112,37 +112,41 @@ function init::_ui() {
 }
 
 function init::_keymap() {
-    g_keymap_confirm=$'@(\r)'
-    g_keymap_accept=$'@(\cY|\t)'
-    g_keymap_abort=$'+(\e|\cG)' # use + instead of @, for when someone presses ESC as fast as SUPERMAN
-    g_keymap_execute=$'@(\cX)'
-    g_keymap_pick_below=$'@(\cN|\e\[B)'
-    g_keymap_pick_above=$'@(\cP|\e\[A)'
-    g_keymap_pick_page_down=$'@(\e\[6~|\ed)'
-    g_keymap_pick_page_up=$'@(\e\[5~|\eu)'
-    g_keymap_edit_input='[[:print:]]'
-    g_keymap_edit_back=$'@(\cB|\e\[D)'
-    g_keymap_edit_forward=$'@(\cF|\e\[C)'
-    g_keymap_edit_home=$'@(\cA|\e\[H)'
-    g_keymap_edit_end=$'@(\cE|\e\[F)'
-    g_keymap_edit_back_word=$'@(\eb)'
-    g_keymap_edit_forward_word=$'@(\ef)'
-    g_keymap_edit_backspace=$'@(\x7f|\cH)'
-    g_keymap_edit_delete=$'@(\cD|\e\[3~)'
-    g_keymap_edit_del_word=$'@(\cW)'
-    g_keymap_edit_del_line=$'@(\cU)'
-    g_keymap_edit_kill_line=$'@(\cK)'
-    g_keymap_multi_toggle=$'@(\cV)'
-    g_keymap_list_tail_mode=$'@(\cT)'
+    g_keymap_confirm="${BACO_KEYMAP_CONFIRM-$'@(\r)'}"
+    g_keymap_accept="${BACO_KEYMAP_ACCEPT-$'@(\cY|\t)'}"
+    g_keymap_abort="${BACO_KEYMAP_ABORT-$'+(\e|\cG)'}" # use + instead of @, for when someone presses ESC as fast as SUPERMAN
+    g_keymap_execute="${BACO_KEYMAP_EXECUTE-$'@(\ex)'}"
+    g_keymap_below="${BACO_KEYMAP_BELOW-$'@(\cN|\e\[B)'}"
+    g_keymap_above="${BACO_KEYMAP_ABOVE-$'@(\cP|\e\[A)'}"
+    g_keymap_page_down="${BACO_KEYMAP_PAGE_DOWN-$'@(\e\[6~|\ed|\cV)'}"
+    g_keymap_page_up="${BACO_KEYMAP_PAGE_UP-$'@(\e\[5~|\eu|\ev)'}"
+    g_keymap_input="${BACO_KEYMAP_INPUT-'[[:print:]]'}"
+    g_keymap_back="${BACO_KEYMAP_BACK-$'@(\cB|\e\[D)'}"
+    g_keymap_forward="${BACO_KEYMAP_FORWARD-$'@(\cF|\e\[C)'}"
+    g_keymap_home="${BACO_KEYMAP_HOME-$'@(\cA|\e\[H)'}"
+    g_keymap_end="${BACO_KEYMAP_END-$'@(\cE|\e\[F)'}"
+    g_keymap_back_word="${BACO_KEYMAP_BACK_WORD-$'@(\eb)'}"
+    g_keymap_forward_word="${BACO_KEYMAP_FORWARD_WORD-$'@(\ef)'}"
+    g_keymap_backspace="${BACO_KEYMAP_BACKSPACE-$'@(\x7f|\cH)'}"
+    g_keymap_delete="${BACO_KEYMAP_DELETE-$'@(\cD|\e\[3~)'}"
+    g_keymap_del_word="${BACO_KEYMAP_DEL_WORD-$'@(\cW)'}"
+    g_keymap_del_line="${BACO_KEYMAP_DEL_LINE-$'@(\cU)'}"
+    g_keymap_kill_line="${BACO_KEYMAP_KILL_LINE-$'@(\cK)'}"
+    g_keymap_multi_toggle="${BACO_KEYMAP_MULTI_TOGGLE-$'@(\cX)'}"
+    g_keymap_tail_mode="${BACO_KEYMAP_TAIL_MODE-$'@(\cT)'}"
 }
 
 function init::_default_option() {
-    g_opt_replace_pattern='//*'
-    g_opt_replace_command=''
-    g_opt_query=''
+    g_opt_replace_pattern="${BACO_DEFAULT_REPLACE_PATTERN-//*}"
+    g_opt_replace_command="${BACO_DEFAULT_REPLACE_COMMAND}"
+    g_opt_query="${BACO_DEFAULT_QUERY}"
     declare -ig g_opt_is_pattern_mode=1
-    declare -ig g_opt_is_top_to_bottom=1
-    declare -ig g_opt_height=0
+    [[ -n "$g_opt_replace_command" ]] \
+        && g_opt_is_pattern_mode=0
+    declare -ig g_opt_is_top_to_bottom="${BACO_DEFAULT_IS_TOP_TO_BOTTOM-1}"
+    declare -ig g_opt_height="${BACO_DEFAULT_HEIGHT-0}"
     declare -ag g_opt_filter=( 'utils::filter' )
-    declare -ig g_opt_is_tail_mode=0
+    (( "${#BACO_DEFAULT_FILTER[@]}" > 0 )) \
+        && g_opt_filter=( "${BACO_DEFAULT_FILTER[@]}" )
+    declare -ig g_opt_is_tail_mode="${BACO_DEFAULT_IS_TAIL_MODE-0}"
 }
