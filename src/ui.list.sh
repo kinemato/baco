@@ -261,7 +261,7 @@ function ui::list::_write_line() {
         draw_i=$(( _ui_list_height - draw_i ))
     fi
     ui::mv_cl "$draw_i"
-    ui::writef '%s%s%s%s' \
+    ui::writef '%s%s%s%s ' \
         "$style" \
         "$sign_picking" \
         "$sign_picked" \

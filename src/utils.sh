@@ -22,14 +22,17 @@ function utils::is_zero_or_positive_integer() {
 
 function utils::filter() {
     debug::watch_start default_filter
-    local line
+    local line line_cmp s="$1"
+    declare -i is_all_lower=1
+    [[ "$s" == *[[:upper:]]* ]] && is_all_lower=0
     while IFS= read -r line; do
-        [[ "$line" == *$1* ]] \
-            && printf '%s\n' "$line"
+        line_cmp="$line"
+        (( is_all_lower )) && line_cmp="${line,,}"
+        [[ "$line_cmp" == *$s* ]] && printf '%s\n' "$line"
     done
-    [[ -n "$line" ]] \
-    && [[ "$line" == *$1* ]] \
-        && printf '%s' "$line"
+    line_cmp="$line"
+    (( is_all_lower )) && line_cmp="${line,,}"
+    [[ "$line_cmp" == *$s* ]] && printf '%s' "$line"
     debug::watch_stop default_filter
     return 0
 }

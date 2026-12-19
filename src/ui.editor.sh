@@ -33,6 +33,7 @@ function ui::editor::replace() {
     ui::editor::drain_input_buf
     ui::editor::get_replaced_text g_ui_input "$1"
     ui::editor::update_query
+    _ui_editor_cursor_window_index=0
     _ui_editor_is_query_change=1
 }
 
@@ -50,6 +51,7 @@ function ui::editor::abort() {
     _ui_editor_input_buf=''
     g_ui_input="$_ui_editor_origin_input"
     ui::editor::update_query
+    _ui_editor_cursor_window_index=0
     _ui_editor_is_query_change=1
 }
 
@@ -223,13 +225,17 @@ function ui::editor::_refresh() {
 }
 
 function ui::editor::_refresh_cursor() {
-    if (( _ui_editor_index < _ui_editor_cursor_window_index )); then
-        _ui_editor_cursor_pos=$(( _ui_editor_shift + 1 ))
-        _ui_editor_cursor_window_index=_ui_editor_index
+    declare -i w=0 w_cur=0 w_max=$(( g_ui_width - _ui_editor_shift - 1 ))
+    if (( _ui_editor_index <= _ui_editor_cursor_window_index
+        && _ui_editor_cursor_window_index > 0 )); then
+        utils::max _ui_editor_cursor_window_index 0 $(( _ui_editor_index - 1 ))
+        w_cur=0
+        (( _ui_editor_cursor_window_index > 0 )) \
+            && utils::width w_cur "${_ui_editor_query[$_ui_editor_cursor_window_index]}"
+        _ui_editor_cursor_pos=$(( _ui_editor_shift + w_cur  + 1 ))
         _ui_editor_is_query_change=1
         return
     fi
-    declare -i w=0 w_cur=0 w_max=$(( g_ui_width - _ui_editor_shift - 1 ))
     declare -i i="$_ui_editor_cursor_window_index"
     for (( i="$_ui_editor_cursor_window_index"; i < _ui_editor_index; i++ )); do
         utils::width w_cur "${_ui_editor_query[$i]}"
