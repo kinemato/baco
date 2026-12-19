@@ -10,7 +10,24 @@ source "${BACO_ROOT}/utils.sh"
 declare -i _args_option_index
 declare -a _args_all
 
+function args::_set_default() {
+    g_opt_replace_pattern="${BACO_DEFAULT_REPLACE_PATTERN-//*}"
+    g_opt_replace_command="${BACO_DEFAULT_REPLACE_COMMAND}"
+    g_opt_query="${BACO_DEFAULT_QUERY}"
+    declare -ig g_opt_is_pattern_mode=1
+    [[ -n "$g_opt_replace_command" ]] \
+        && g_opt_is_pattern_mode=0
+    declare -ig g_opt_is_top_to_bottom=1
+    [[ -n "$BACO_DEFAULT_REVERSE" ]] && g_opt_is_top_to_bottom=0
+    declare -ig g_opt_height="${BACO_DEFAULT_HEIGHT-0}"
+    declare -ag g_opt_filter=( 'utils::filter' )
+    (( "${#BACO_DEFAULT_FILTER[@]}" > 0 )) \
+        && g_opt_filter=( "${BACO_DEFAULT_FILTER[@]}" )
+    declare -ig g_opt_is_tail_mode="${BACO_DEFAULT_IS_TAIL_MODE-0}"
+}
+
 function args::read() {
+    args::_set_default
     local arg
     _args_all=("$@")
     for (( _args_option_index=0; \
