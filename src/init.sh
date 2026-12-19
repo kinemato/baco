@@ -144,7 +144,8 @@ function init::_default_option() {
     declare -ig g_opt_is_pattern_mode=1
     [[ -n "$g_opt_replace_command" ]] \
         && g_opt_is_pattern_mode=0
-    declare -ig g_opt_is_top_to_bottom="${BACO_DEFAULT_IS_TOP_TO_BOTTOM-1}"
+    declare -ig g_opt_is_top_to_bottom=1
+    [[ -n "$BACO_DEFAULT_REVERSE" ]] && g_opt_is_top_to_bottom=0
     declare -ig g_opt_height="${BACO_DEFAULT_HEIGHT-0}"
     declare -ag g_opt_filter=( 'utils::filter' )
     (( "${#BACO_DEFAULT_FILTER[@]}" > 0 )) \
