@@ -24,21 +24,20 @@ function init::all() {
 }
 
 function init::_trap() {
-    trap 'init::_cleanup' EXIT
+    trap 'init::_trap_exit' EXIT
     trap 'exit 129' HUP
     trap 'exit 130' INT
     trap 'exit 131' QUIT
     trap 'exit 143' TERM
     trap 'g_ui_is_size_changed=1' WINCH
-    # TODO trap 'TODO' TSTP
-    # TODO trap 'TODO' CONT
+    trap '' TSTP CONT
     trap '_stream_filter_buffer_wrote_size=0' USR2
 
     debug::log 'traps: \n%s' "$(trap -p)"
 }
 
-function init::_cleanup() {
-    debug::log 'start init::_cleanup'
+function init::_trap_exit() {
+    debug::log 'start init::_trap_exit'
     trap - EXIT
     stream::stop_filter
     [[ -n $g_tty ]] || return 0
@@ -46,7 +45,7 @@ function init::_cleanup() {
     [[ -n $_init_stty_backup ]] \
         && stty "$_init_stty_backup" <&"$g_tty"
     exec {g_tty}>&-
-    debug::log 'end init::_cleanup'
+    debug::log 'end init::_trap_exit'
 }
 
 function init::_stream() {

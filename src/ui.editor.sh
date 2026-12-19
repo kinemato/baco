@@ -51,7 +51,8 @@ function ui::editor::abort() {
     _ui_editor_input_buf=''
     g_ui_input="$_ui_editor_origin_input"
     ui::editor::update_query
-    _ui_editor_cursor_window_index=0
+    (( _ui_editor_cursor_window_index > _ui_editor_index )) \
+        && _ui_editor_cursor_window_index=0
     _ui_editor_is_query_change=1
 }
 
