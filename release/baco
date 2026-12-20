@@ -202,6 +202,205 @@ function utils::width() {
     printf -v "$1" '%d' "$l_width_w"
 }
 
+declare -i _args_option_index
+declare -a _args_all
+
+function args::_set_default() {
+    g_opt_replace_pattern="${BACO_DEFAULT_REPLACE_PATTERN-//*}"
+    g_opt_replace_command="${BACO_DEFAULT_REPLACE_COMMAND}"
+    g_opt_query="${BACO_DEFAULT_QUERY}"
+    declare -ig g_opt_is_pattern_mode=1
+    [[ -n "$g_opt_replace_command" ]] \
+        && g_opt_is_pattern_mode=0
+    declare -ig g_opt_is_top_to_bottom=1
+    [[ -n "$BACO_DEFAULT_REVERSE" ]] && g_opt_is_top_to_bottom=0
+    declare -ig g_opt_height="${BACO_DEFAULT_HEIGHT-0}"
+    declare -ag g_opt_filter=( 'utils::filter' )
+    (( "${#BACO_DEFAULT_FILTER[@]}" > 0 )) \
+        && g_opt_filter=( "${BACO_DEFAULT_FILTER[@]}" )
+    declare -ig g_opt_is_tail_mode="${BACO_DEFAULT_IS_TAIL_MODE-0}"
+}
+
+function args::read() {
+    args::_set_default
+    local arg
+    _args_all=("$@")
+    for (( _args_option_index=0; \
+            _args_option_index<${#_args_all[@]}; \
+            _args_option_index++ )); do
+        arg="${_args_all[_args_option_index]}"
+        case "$arg" in
+            --)
+                _args_option_index+=1
+                break
+                ;;
+            --*=*)
+                args::_read_long_options_with_arg "${arg#--}"
+                ;;
+            --*)
+                args::_read_long_options '' "${arg#--}"
+                ;;
+            -*)
+                args::_read_short_options "${arg#-}"
+                ;;
+            *) break ;;
+        esac
+    done
+    shift $_args_option_index
+    (( ${#@} > 0 )) \
+        && g_opt_filter=("$@") || :
+
+    :
+    :
+    :
+    :
+    :
+    :
+}
+
+function args::_read_short_options() {
+    local i opt_short opt_long
+    for (( i=0; i<${#1}; i++ )); do
+        opt_short="${1:i:1}"
+        case "$opt_short" in
+            'q') opt_long='query' ;;
+            'r') opt_long='replace-pattern' ;;
+            'R') opt_long='replace-command' ;;
+            # --reverse: long option only
+            # --height: long option only
+            't') opt_long='tail' ;;
+            'h') opt_long='help' ;;
+            *) opt_long='' ;;
+        esac
+        args::_read_long_options "$opt_short" "$opt_long"
+    done
+}
+
+function args::_read_long_options_with_arg() {
+    local opt="${1%%=*}" arg="=${1#*=}"
+    args::_read_long_options '' "$opt" "$arg"
+}
+
+function args::_read_long_options() {
+    local opt_short="$1" opt_long="$2" arg="$3"
+    local opt_name="${opt_short:-$opt_long}"
+    case "$opt_long" in
+        query)
+            if [[ -n "$arg" ]]; then
+                g_opt_query="${arg:1}"
+            else
+                args::_get_opt_arg "$opt_name" 1
+                g_opt_query="${_args_all[_args_option_index]}"
+            fi
+            ;;
+        replace-pattern)
+            if [[ -n "$arg" ]]; then
+                g_opt_replace_pattern="${arg:1}"
+            else
+                args::_get_opt_arg "$opt_name" 1
+                g_opt_replace_pattern="${_args_all[_args_option_index]}"
+            fi
+            utils::replace _ "$g_opt_replace_pattern" '' '' \
+                || utils::die \
+                    'wrong option -- %s: %s is not a pattern' \
+                    "$opt_name" "$g_opt_replace_pattern"
+            g_opt_is_pattern_mode=1
+            ;;
+        replace-command)
+            if [[ -n "$arg" ]]; then
+                g_opt_replace_command="${arg:1}"
+            else
+                args::_get_opt_arg "$opt_name" 1
+                g_opt_replace_command="${_args_all[_args_option_index]}"
+            fi
+            g_opt_is_pattern_mode=0
+            ;;
+        reverse) # long option only
+            utils::reverse g_opt_is_top_to_bottom
+            ;;
+        height)
+            local h=''
+            if [[ -n "$arg" ]]; then
+                h="${arg:1}"
+                h="${h:-0}"
+            else
+                args::_get_opt_arg "$opt_name" 1
+                h="${_args_all[_args_option_index]}"
+            fi
+            # prevent from expression injection
+            utils::is_zero_or_positive_integer "$h" \
+                || utils::die \
+                    'wrong option -- %s: %s is not 0 or a positive integer' \
+                    "$opt_name" "$h"
+            g_opt_height="$h"
+            ;;
+        tail)
+            g_opt_is_tail_mode=1
+            ;;
+        help)
+            args::_print_help
+            exit 0
+            ;;
+        *)
+            utils::die 'unknown option -- %s' "$opt_name"
+            ;;
+    esac
+}
+
+function args::_get_opt_arg() {
+    declare -i arg_count="$2"
+    (( arg_count )) || arg_count=1
+    _args_option_index+="$arg_count"
+    (( _args_option_index >= ${#_args_all[@]} )) \
+        && utils::die 'wrong option -- %s: needs %s argument' \
+            "$1" "$arg_count"
+}
+
+function args::_print_help() {
+    printf '%s\n' \
+        'Usage: baco [OPTIONS] [--] [FILTER...]' \
+        '' \
+        'Interactive filtering tool written in pure Bash.' \
+        '' \
+        'Options:' \
+        '  -q, --query STRING' \
+        '        Start with STRING as the initial query.' \
+        '  -r, --replace-pattern PATTERN' \
+        '        Use a Bash pattern expression to decide how a picked line' \
+        '        replaces the current query. The default //* replaces the' \
+        '        whole query.' \
+        '  -R, --replace-command COMMAND' \
+        '        Run COMMAND to build the replacement for each picked line.' \
+        '        COMMAND receives the query and the picked line, and must set' \
+        '        BACO_REPLACE_RESULT.' \
+        '      --reverse' \
+        '        Display the list from bottom to top.' \
+        '      --height N' \
+        '        Draw the interface in at most N lines. 0 means full screen.' \
+        '  -t, --tail' \
+        '        Keep following new lines appended to stdin.' \
+        '  -h, --help' \
+        '        Show this help message and exit.' \
+        '' \
+        'Arguments:' \
+        '  FILTER...' \
+        '        Command and arguments used to filter the input. The query is' \
+        '        appended as the last argument. Defaults to a built-in' \
+        '        case-insensitive matcher.' \
+        '' \
+        'Keys (defaults, configurable through BACO_KEYMAP_* variables):' \
+        '  Enter                Confirm and print the picked line(s).' \
+        '  Tab, Ctrl+Y          Accept the current query and refresh the list.' \
+        '  Esc, Ctrl+G          Abort, or leave multi-selection mode.' \
+        '  Alt+x                Execute a command on the picked line(s).' \
+        '  Ctrl+N, Down, Alt+j  Move the cursor down.' \
+        '  Ctrl+P, Up, Alt+k    Move the cursor up.' \
+        '  Ctrl+V, PageDown     Move one page down.' \
+        '  Alt+v, PageUp        Move one page up.' \
+        '  Ctrl+X               Toggle multi-selection.' \
+        '  Ctrl+T               Toggle tail mode.'
+}
+
 _ui_written=''
 declare -i _ui_is_opened=0
 
@@ -479,11 +678,11 @@ function stream::_filter_proc() {
                 (( read_status == 1 )) && break
             done
             :
-        } | "${g_opt_filter[@]}" "$g_ui_input"
+        } | "${g_opt_filter[@]}" "$g_ui_input" 2>&1
     else
         :
         printf '%s' "$_stream_stdin_all" \
-            | "${g_opt_filter[@]}" "$g_ui_input"
+            | "${g_opt_filter[@]}" "$g_ui_input" 2>&1
     fi
     :
 }
@@ -507,7 +706,6 @@ function init::all() {
     init::_escape_sequence
     init::_ui
     init::_keymap
-    init::_default_option
 }
 
 function init::_trap() {
@@ -547,7 +745,7 @@ function init::_tty() {
         || utils::die 'cannot open /dev/tty'
     _init_stty_backup=$(stty -g <&"$g_tty") \
         || utils::die '/dev/tty is not a terminal'
-    stty -icanon -ixon -iexten -icrnl isig intr '^C' min 1 time 0 \
+    stty -echo -icanon -ixon -iexten -icrnl isig intr '^C' min 1 time 0 \
         <&"$g_tty" \
         || utils::die 'cannot configure terminal'
 
@@ -583,12 +781,12 @@ function init::_escape_sequence() {
 }
 
 function init::_ui() {
-    g_ui_ps2='> '
+    g_ui_ps2="${BACO_DEFAULT_PS2-> }"
     g_ui_input=''
-    g_ui_sign_picking='*'
-    g_ui_sign_picked='+'
-    g_ui_style_picking="$g_esc_sgr_reverse"
-    g_ui_banner='  (%s/%s) %s'
+    g_ui_sign_picking="${BACO_DEFAULT_PICKING_SIGN-*}"
+    g_ui_sign_picked="${BACO_DEFAULT_PICKED_SIGN-+}"
+    g_ui_style_picking="${BACO_DEFAULT_PICKING_STYLE-$g_esc_sgr_reverse}"
+    g_ui_banner="${BACO_DEFAULT_BANNER-  (%s/%s) %s}"
     declare -ig g_ui_cursor_row=1
     declare -ig g_ui_height=0
     declare -ig g_ui_width=0
@@ -599,171 +797,29 @@ function init::_ui() {
 }
 
 function init::_keymap() {
-    g_keymap_confirm=$'@(\r)'
-    g_keymap_accept=$'@(\cY|\t)'
-    g_keymap_abort=$'+(\e|\cG)' # use + instead of @, for when someone presses ESC as fast as SUPERMAN
-    g_keymap_execute=$'@(\cX)'
-    g_keymap_pick_below=$'@(\cN|\e\[B)'
-    g_keymap_pick_above=$'@(\cP|\e\[A)'
-    g_keymap_pick_page_down=$'@(\e\[6~|\ed)'
-    g_keymap_pick_page_up=$'@(\e\[5~|\eu)'
-    g_keymap_edit_input='[[:print:]]'
-    g_keymap_edit_back=$'@(\cB|\e\[D)'
-    g_keymap_edit_forward=$'@(\cF|\e\[C)'
-    g_keymap_edit_home=$'@(\cA|\e\[H)'
-    g_keymap_edit_end=$'@(\cE|\e\[F)'
-    g_keymap_edit_back_word=$'@(\eb)'
-    g_keymap_edit_forward_word=$'@(\ef)'
-    g_keymap_edit_backspace=$'@(\x7f|\cH)'
-    g_keymap_edit_delete=$'@(\cD|\e\[3~)'
-    g_keymap_edit_del_word=$'@(\cW)'
-    g_keymap_edit_del_line=$'@(\cU)'
-    g_keymap_edit_kill_line=$'@(\cK)'
-    g_keymap_multi_toggle=$'@(\cV)'
-    g_keymap_list_tail_mode=$'@(\cT)'
-}
-
-function init::_default_option() {
-    g_opt_replace_pattern='//*'
-    g_opt_replace_command=''
-    g_opt_query=''
-    declare -ig g_opt_is_pattern_mode=1
-    declare -ig g_opt_is_top_to_bottom=1
-    declare -ig g_opt_height=0
-    declare -ag g_opt_filter=( 'utils::filter' )
-    declare -ig g_opt_is_tail_mode=0
-}
-
-declare -i _args_option_index
-declare -a _args_all
-
-function args::read() {
-    local arg
-    _args_all=("$@")
-    for (( _args_option_index=0; \
-            _args_option_index<${#_args_all[@]}; \
-            _args_option_index++ )); do
-        arg="${_args_all[_args_option_index]}"
-        case "$arg" in
-            --)
-                _args_option_index+=1
-                break
-                ;;
-            --*=*)
-                args::_read_long_options_with_arg "${arg#--}"
-                ;;
-            --*)
-                args::_read_long_options '' "${arg#--}"
-                ;;
-            -*)
-                args::_read_short_options "${arg#-}"
-                ;;
-            *) break ;;
-        esac
-    done
-    shift $_args_option_index
-    (( ${#@} > 0 )) \
-        && g_opt_filter=("$@") || :
-
-    :
-    :
-    :
-    :
-    :
-    :
-}
-
-function args::_read_short_options() {
-    local i opt_short opt_long
-    for (( i=0; i<${#1}; i++ )); do
-        opt_short="${1:i:1}"
-        case "$opt_short" in
-            q) opt_long='query' ;;
-            r) opt_long='replace-pattern' ;;
-            R) opt_long='replace-command' ;;
-            # --reverse: long option only
-            h) opt_long='height' ;;
-            t) opt_long='tail' ;;
-            *) opt_long='' ;;
-        esac
-        args::_read_long_options "$opt_short" "$opt_long"
-    done
-}
-
-function args::_read_long_options_with_arg() {
-    local opt="${1%%=*}" arg="=${1#*=}"
-    args::_read_long_options '' "$opt" "$arg"
-}
-
-function args::_read_long_options() {
-    local opt_short="$1" opt_long="$2" arg="$3"
-    local opt_name="${opt_short:-$opt_long}"
-    case "$opt_long" in
-        query)
-            if [[ -n "$arg" ]]; then
-                g_opt_query="${arg:1}"
-            else
-                args::_get_opt_arg "$opt_name" 1
-                g_opt_query="${_args_all[_args_option_index]}"
-            fi
-            ;;
-        replace-pattern)
-            if [[ -n "$arg" ]]; then
-                g_opt_replace_pattern="${arg:1}"
-            else
-                args::_get_opt_arg "$opt_name" 1
-                g_opt_replace_pattern="${_args_all[_args_option_index]}"
-            fi
-            utils::replace _ "$g_opt_replace_pattern" '' '' \
-                || utils::die \
-                    'wrong option -- %s: %s is not a pattern' \
-                    "$opt_name" "$g_opt_replace_pattern"
-            g_opt_is_pattern_mode=1
-            ;;
-        replace-command)
-            if [[ -n "$arg" ]]; then
-                g_opt_replace_command="${arg:1}"
-            else
-                args::_get_opt_arg "$opt_name" 1
-                g_opt_replace_command="${_args_all[_args_option_index]}"
-            fi
-            g_opt_is_pattern_mode=0
-            ;;
-        reverse) # long option only
-            utils::reverse g_opt_is_top_to_bottom
-            ;;
-        height)
-            local h=''
-            if [[ -n "$arg" ]]; then
-                h="${arg:1}"
-                h="${h:-0}"
-            else
-                args::_get_opt_arg "$opt_name" 1
-                h="${_args_all[_args_option_index]}"
-            fi
-            # prevent from expression injection
-            utils::is_zero_or_positive_integer "$h" \
-                || utils::die \
-                    'wrong option -- %s: %s is not 0 or a positive integer' \
-                    "$opt_name" "$h"
-            g_opt_height="$h"
-            ;;
-        tail)
-            g_opt_is_tail_mode=1
-            ;;
-        *)
-            utils::die 'unknown option -- %s' "$opt_name"
-            ;;
-    esac
-}
-
-function args::_get_opt_arg() {
-    declare -i arg_count="$2"
-    (( arg_count )) || arg_count=1
-    _args_option_index+="$arg_count"
-    (( _args_option_index >= ${#_args_all[@]} )) \
-        && utils::die 'wrong option -- %s: needs %s argument' \
-            "$1" "$arg_count"
+    g_keymap_confirm="${BACO_KEYMAP_CONFIRM-$'@(\r)'}"
+    g_keymap_accept="${BACO_KEYMAP_ACCEPT-$'@(\cY|\t)'}"
+    g_keymap_abort="${BACO_KEYMAP_ABORT-$'+(\e|\cG)'}" # use + instead of @, for when someone presses ESC as fast as SUPERMAN
+    g_keymap_execute="${BACO_KEYMAP_EXECUTE-$'@(\ex)'}"
+    g_keymap_below="${BACO_KEYMAP_BELOW-$'@(\cN|\e\[B|\ej)'}"
+    g_keymap_above="${BACO_KEYMAP_ABOVE-$'@(\cP|\e\[A|\ek)'}"
+    g_keymap_page_down="${BACO_KEYMAP_PAGE_DOWN-$'@(\e\[6~|\cV)'}"
+    g_keymap_page_up="${BACO_KEYMAP_PAGE_UP-$'@(\e\[5~|\ev)'}"
+    g_keymap_input="${BACO_KEYMAP_INPUT-[[:print:]]}"
+    g_keymap_back="${BACO_KEYMAP_BACK-$'@(\cB|\e\[D)'}"
+    g_keymap_forward="${BACO_KEYMAP_FORWARD-$'@(\cF|\e\[C)'}"
+    g_keymap_home="${BACO_KEYMAP_HOME-$'@(\cA|\e\[H)'}"
+    g_keymap_end="${BACO_KEYMAP_END-$'@(\cE|\e\[F)'}"
+    g_keymap_back_word="${BACO_KEYMAP_BACK_WORD-$'@(\eb)'}"
+    g_keymap_forward_word="${BACO_KEYMAP_FORWARD_WORD-$'@(\ef)'}"
+    g_keymap_backspace="${BACO_KEYMAP_BACKSPACE-$'@(\x7f|\cH)'}"
+    g_keymap_delete="${BACO_KEYMAP_DELETE-$'@(\cD|\e\[3~)'}"
+    g_keymap_del_word="${BACO_KEYMAP_DEL_WORD-$'@(\cW)'}"
+    g_keymap_kill_word="${BACO_KEYMAP_KILL_WORD-$'@(\ed)'}"
+    g_keymap_del_line="${BACO_KEYMAP_DEL_LINE-$'@(\cU)'}"
+    g_keymap_kill_line="${BACO_KEYMAP_KILL_LINE-$'@(\cK)'}"
+    g_keymap_multi_toggle="${BACO_KEYMAP_MULTI_TOGGLE-$'@(\cX)'}"
+    g_keymap_tail_mode="${BACO_KEYMAP_TAIL_MODE-$'@(\cT)'}"
 }
 
 # pos: start from 1
@@ -1311,6 +1367,23 @@ function ui::editor::del_word() {
     _ui_editor_is_query_change=1
 }
 
+function ui::editor::kill_word() {
+    ui::editor::drain_input_buf
+    declare -i i="$_ui_editor_index" next_i=0 l="${#_ui_editor_query[@]}"
+    (( i == l - 1 )) && return 1
+    ui::editor::_get_next_word_index next_i 1
+    while (( i < next_i )); do
+        unset "_ui_editor_query[$i]"
+        (( i++ ))
+    done
+    (( i != l - 1 )) && unset "_ui_editor_query[$i]"
+    _ui_editor_query=( "${_ui_editor_query[@]}" )
+    local IFS=''
+    g_ui_input="${_ui_editor_query[*]}"
+    _ui_editor_origin_input="$g_ui_input"
+    _ui_editor_is_query_change=1
+}
+
 function ui::editor::del_line() {
     ui::editor::drain_input_buf
     (( _ui_editor_index == 0 )) && return 1
@@ -1554,7 +1627,7 @@ function key::_handle_keys() {
     # shellcheck disable=SC2254
     case "$1" in
         '') ;;
-        $g_keymap_edit_input)
+        $g_keymap_input)
             :
             timer::unregister tail_mode
             ui::editor::input "$1"
@@ -1592,7 +1665,7 @@ function key::_handle_keys() {
                 ui::editor::abort
             fi
             ;;
-        $g_keymap_pick_below)
+        $g_keymap_below)
             :
             timer::unregister tail_mode
             ui::list::pick_below
@@ -1600,7 +1673,7 @@ function key::_handle_keys() {
             ui::list::get_picking_text picking_text \
                 && ui::editor::replace "$picking_text"
             ;;
-        $g_keymap_pick_above)
+        $g_keymap_above)
             :
             timer::unregister tail_mode
             ui::list::pick_above
@@ -1608,7 +1681,7 @@ function key::_handle_keys() {
             ui::list::get_picking_text picking_text \
                 && ui::editor::replace "$picking_text"
             ;;
-        $g_keymap_pick_page_down)
+        $g_keymap_page_down)
             :
             timer::unregister tail_mode
             ui::list::pick_page_down
@@ -1616,7 +1689,7 @@ function key::_handle_keys() {
             ui::list::get_picking_text picking_text \
                 && ui::editor::replace "$picking_text"
             ;;
-        $g_keymap_pick_page_up)
+        $g_keymap_page_up)
             :
             timer::unregister tail_mode
             ui::list::pick_page_up
@@ -1624,55 +1697,61 @@ function key::_handle_keys() {
             ui::list::get_picking_text picking_text \
                 && ui::editor::replace "$picking_text"
             ;;
-        $g_keymap_edit_back)
+        $g_keymap_back)
             :
             ui::editor::cursor_back
             ;;
-        $g_keymap_edit_forward)
+        $g_keymap_forward)
             :
             ui::editor::cursor_forward
             ;;
-        $g_keymap_edit_home)
+        $g_keymap_home)
             :
             ui::editor::cursor_home
             ;;
-        $g_keymap_edit_end)
+        $g_keymap_end)
             :
             ui::editor::cursor_end
             ;;
-        $g_keymap_edit_back_word)
+        $g_keymap_back_word)
             :
             ui::editor::cursor_back_word
             ;;
-        $g_keymap_edit_forward_word)
+        $g_keymap_forward_word)
             :
             ui::editor::cursor_forward_word
             ;;
-        $g_keymap_edit_backspace)
+        $g_keymap_backspace)
             :
             timer::unregister tail_mode
             ui::editor::backspace \
                 && timer::invoke refresh_filter 15
             ;;
-        $g_keymap_edit_delete)
+        $g_keymap_delete)
             :
             timer::unregister tail_mode
             ui::editor::delete \
                 && timer::invoke refresh_filter 15
             ;;
-        $g_keymap_edit_del_word)
+        $g_keymap_del_word)
             :
             timer::unregister tail_mode
             ui::editor::del_word \
                 && timer::invoke refresh_filter 15
             ;;
-        $g_keymap_edit_del_line)
+        $g_keymap_kill_word)
+            :
+            timer::unregister tail_mode
+            ui::editor::kill_word \
+                && timer::invoke refresh_filter 15
+            ;;
+        $g_keymap_del_line)
             :
             timer::unregister tail_mode
             ui::editor::del_line \
                 && timer::invoke refresh_filter 15
             ;;
-        $g_keymap_edit_kill_line)
+        $g_keymap_kill_line)
             :
             timer::unregister tail_mode
             ui::editor::kill_line \
@@ -1682,7 +1761,7 @@ function key::_handle_keys() {
             :
             ui::list::toggle
             ;;
-        $g_keymap_list_tail_mode)
+        $g_keymap_tail_mode)
             :
             if timer::is_register tail_mode ; then
                 timer::unregister tail_mode
@@ -1695,6 +1774,7 @@ function key::_handle_keys() {
             local cmd=''
             ui::editor::drain_input_buf
             ui::close
+            stty echo <&"$g_tty"
             read -E -i "$_key_cmd" -r \
                 -p 'input command: ' _key_cmd \
                 <&"$g_tty" 1>&"$g_tty" 2>&"$g_tty"
@@ -1711,8 +1791,9 @@ function key::_handle_keys() {
             else
                 eval "$_key_cmd \"\$g_ui_input\""
             fi
-            ui::printf '\n%s' "Press any key to continue..."
+            ui::printf '\n%s\n' "Press any key to continue..."
             read -r -n 1 _ <&"$g_tty"
+            stty -echo <&"$g_tty"
             ui::move 1
             ui::printf "${g_esc_sgr_reset}${g_esc_csi_clear_to_eos}"
             ui::open
@@ -1830,8 +1911,8 @@ function loop::_task_draw_ui() {
 }
 
 function main() {
-    init::all
     args::read "$@"
+    init::all
     loop::start
     :
 }
