@@ -1046,6 +1046,7 @@ function ui::list::clear() {
         ui::mv_cl $(( i + _ui_list_pos ))
     done
     _ui_list_visual_height=0
+    _ui_list_data_window_index=0
 }
 
 function ui::list::_write_line() {
