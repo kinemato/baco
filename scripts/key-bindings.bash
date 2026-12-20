@@ -90,9 +90,20 @@ __baco_history__() {
             __baco_exec_awk '{ print $1 }'
     )
     (( index > 0 )) || return
-    local output=$(builtin fc -ln "$index" "$index" 2>/dev/null)
-    READLINE_LINE=${output#$'\t'[ \*]}
-    if [[ -z $READLINE_POINT ]]; then
+    local output=$(builtin fc -lr -2147483648 | awk -v n="$index" '
+        /^[0-9]+\t / {
+            if (found) exit;
+            if ($1+0 == n) {
+                found=1;
+                sub(/^[0-9]+\t[ *]/, "");
+                print;
+                next;
+            }
+        }
+        found { print }
+    ')
+    READLINE_LINE="$output"
+    if [[ -z "$READLINE_POINT" ]]; then
         echo "$READLINE_LINE"
     else
         READLINE_POINT=0x7fffffff
