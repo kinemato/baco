@@ -167,11 +167,11 @@ function stream::_filter_proc() {
                 (( read_status == 1 )) && break
             done
             debug::log 'stream::_filter_proc: stdin EOF'
-        } | "${g_opt_filter[@]}" "$g_ui_input"
+        } | "${g_opt_filter[@]}" "$g_ui_input" 2>&1
     else
         debug::log 'stream::_filter_proc: filter by 2'
         printf '%s' "$_stream_stdin_all" \
-            | "${g_opt_filter[@]}" "$g_ui_input"
+            | "${g_opt_filter[@]}" "$g_ui_input" 2>&1
     fi
     debug::watch_stop filter_proc
 }
