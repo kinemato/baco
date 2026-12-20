@@ -233,6 +233,7 @@ function ui::list::clear() {
     for (( i = 0; i < _ui_list_height; i++ )); do
         ui::mv_cl $(( i + _ui_list_pos ))
     done
+    _ui_list_visual_height=0
 }
 
 function ui::list::_write_line() {
