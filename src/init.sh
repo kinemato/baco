@@ -119,7 +119,7 @@ function init::_keymap() {
     g_keymap_above="${BACO_KEYMAP_ABOVE-$'@(\cP|\e\[A|\ek)'}"
     g_keymap_page_down="${BACO_KEYMAP_PAGE_DOWN-$'@(\e\[6~|\cV)'}"
     g_keymap_page_up="${BACO_KEYMAP_PAGE_UP-$'@(\e\[5~|\ev)'}"
-    g_keymap_input="${BACO_KEYMAP_INPUT-'[[:print:]]'}"
+    g_keymap_input="${BACO_KEYMAP_INPUT-[[:print:]]}"
     g_keymap_back="${BACO_KEYMAP_BACK-$'@(\cB|\e\[D)'}"
     g_keymap_forward="${BACO_KEYMAP_FORWARD-$'@(\cF|\e\[C)'}"
     g_keymap_home="${BACO_KEYMAP_HOME-$'@(\cA|\e\[H)'}"
