@@ -21,8 +21,7 @@ function args::_set_default() {
     [[ -n "$BACO_DEFAULT_REVERSE" ]] && g_opt_is_top_to_bottom=0
     declare -ig g_opt_height="${BACO_DEFAULT_HEIGHT-0}"
     declare -ag g_opt_filter=( 'utils::filter' )
-    (( "${#BACO_DEFAULT_FILTER[@]}" > 0 )) \
-        && g_opt_filter=( "${BACO_DEFAULT_FILTER[@]}" )
+    [[ -n "$BACO_DEFAULT_FILTER" ]] && g_opt_filter=( "$BACO_DEFAULT_FILTER" )
     declare -ig g_opt_is_tail_mode="${BACO_DEFAULT_IS_TAIL_MODE-0}"
 }
 
