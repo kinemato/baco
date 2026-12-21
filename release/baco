@@ -1797,22 +1797,24 @@ function key::_handle_keys() {
             read -E -i "$_key_cmd" -r \
                 -p 'input command: ' _key_cmd \
                 <&"$g_tty" 1>&"$g_tty" 2>&"$g_tty"
-            if ui::list::is_multi; then
-                eval "$_key_cmd" < <(
-                    declare -a picked
-                    ui::list::get_picked_list picked
-                    local v='' replaced=''
-                    for v in "${picked[@]}"; do
-                        ui::editor::get_replaced_text replaced "$v"
-                        printf '%s\n' "$replaced"
-                    done
-                )
-            else
-                eval "$_key_cmd \"\$g_ui_input\""
+            if [[ -n "${_key_cmd//[[:blank:]]/}" ]]; then
+                if ui::list::is_multi; then
+                    eval "$_key_cmd" < <(
+                        declare -a picked
+                        ui::list::get_picked_list picked
+                        local v='' replaced=''
+                        for v in "${picked[@]}"; do
+                            ui::editor::get_replaced_text replaced "$v"
+                            printf '%s\n' "$replaced"
+                        done
+                    )
+                else
+                    eval "$_key_cmd \"\$g_ui_input\""
+                fi
             fi
             ui::printf '\n%s\n' "Press any key to continue..."
-            read -r -n 1 _ <&"$g_tty"
             stty -echo <&"$g_tty"
+            read -r -n 1 _ <&"$g_tty"
             ui::move 1
             ui::printf "${g_esc_sgr_reset}${g_esc_csi_clear_to_eos}"
             ui::open
