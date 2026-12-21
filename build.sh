@@ -9,6 +9,7 @@ TARGET="$(mktemp)"
 trap 'rm -f "$TARGET"' EXIT
 
 printf '#!/usr/bin/env bash\n' > "$TARGET"
+cat "$SCRIPT_DIR/LICENSE" | sed 's/^/# /' >> "$TARGET"
 
 LOADED=()
 
