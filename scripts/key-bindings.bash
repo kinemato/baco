@@ -16,7 +16,7 @@ __baco_select__() {
 __baco_find_command__() {
     local query="*$1*" label='-ipath'
     [[ "$query" == *[[:upper:]]* ]] && label='-path'
-    find -mindepth 1 \( \
+    find . -mindepth 1 \( \
         \( -type d \
             \( \
                 -name '.git' \
@@ -90,7 +90,7 @@ __baco_history__() {
             __baco_exec_awk '{ print $1 }'
     )
     (( index > 0 )) || return
-    local output=$(builtin fc -lr -2147483648 | awk -v n="$index" '
+    local output=$(builtin fc -lr -2147483648 | __baco_exec_awk -v n="$index" '
         /^[0-9]+\t / {
             if (found) exit;
             if ($1+0 == n) {
@@ -113,7 +113,7 @@ __baco_history__() {
 # CTRL-T - Paste the selected file path into the command line
 if [[ ${BACO_CTRL_T_COMMAND-x} != "" ]]; then
     if [[ -n ${BACO_CTRL_T_COMMAND-} ]]; then
-        echo "warning: BACO_CTRL_T_COMMAND is set to a custom command, but custom commands are not yet supported for CTRL-R" >&2
+        echo "warning: BACO_CTRL_T_COMMAND is set to a custom command, but custom commands are not yet supported for CTRL-T" >&2
     fi
     bind -m emacs-standard -x '"\C-t": __baco_file_widget__'
     bind -m vi-command -x '"\C-t": __baco_file_widget__'
