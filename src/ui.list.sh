@@ -17,6 +17,7 @@ declare -i _ui_list_data_window_index=0
 declare -A _ui_list_picked=()
 declare -i _ui_list_picked_count=0
 _ui_list_last_last_line=''
+declare -i _ui_list_is_cleared=0
 
 function ui::list::init() {
     if (( g_opt_is_top_to_bottom )); then
@@ -215,6 +216,10 @@ function ui::list::_refresh() {
 }
 
 function ui::list::lazy_refresh() {
+    if (( _ui_list_is_cleared )); then
+        ui::list::_refresh 0 "$_ui_list_height"
+        _ui_list_is_cleared=0
+    fi
     declare -i height=0
     declare -i filter_output_size=0
     stream::get_filter_output_size filter_output_size
@@ -229,12 +234,7 @@ function ui::list::lazy_refresh() {
 }
 
 function ui::list::clear() {
-    declare -i i=0
-    for (( i = 0; i < _ui_list_height; i++ )); do
-        ui::mv_cl $(( i + _ui_list_pos ))
-    done
-    _ui_list_visual_height=0
-    _ui_list_data_window_index=0
+    _ui_list_is_cleared=1
 }
 
 function ui::list::_write_line() {

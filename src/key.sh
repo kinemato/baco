@@ -269,7 +269,7 @@ function key::_handle_keys() {
             fi
             ui::printf '\n%s\n' "Press any key to continue..."
             tty::stty_configure
-            read -r -n 1 _ <&"$g_tty"
+            read -r -n 1 _ <&"$g_tty" 1>/dev/null 2>/dev/null
             ui::init_base_col_row
             ui::open
             kill -WINCH $$

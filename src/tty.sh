@@ -29,8 +29,7 @@ function tty::stty_configure() {
 function tty::stty_restore() {
     [[ -n "$g_tty" ]] || return 0
     [[ -n "$_tty_stty_backup" ]] || return 0
-    [[ -n $_tty_stty_backup ]] \
-        && stty "$_tty_stty_backup" <&"$g_tty" \
+    stty "$_tty_stty_backup" <&"$g_tty" \
         || utils::die 'cannot to restore terminal settings'
 }
 
