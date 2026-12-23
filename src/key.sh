@@ -4,6 +4,7 @@
 baco_key_loaded=x
 
 source "${BACO_ROOT}/debug.sh"
+source "${BACO_ROOT}/tty.sh"
 source "${BACO_ROOT}/ui.sh"
 source "${BACO_ROOT}/ui.list.sh"
 source "${BACO_ROOT}/ui.banner.sh"
@@ -15,6 +16,7 @@ source "${BACO_ROOT}/message.sh"
 _key_all=''
 declare -i _key_index=0
 _key_cmd=''
+_key_cmd_multi=''
 
 function key::read_key() {
     _key_all=''
@@ -234,16 +236,18 @@ function key::_handle_keys() {
             ;;
         $g_keymap_execute)
             debug::log 'g_keymap_execute: %q' "$1"
-            local cmd=''
             ui::editor::drain_input_buf
             ui::close
-            stty echo <&"$g_tty"
-            read -E -i "$_key_cmd" -r \
-                -p 'input command: ' _key_cmd \
-                <&"$g_tty" 1>&"$g_tty" 2>&"$g_tty"
-            if [[ -n "${_key_cmd//[[:blank:]]/}" ]]; then
-                if ui::list::is_multi; then
-                    eval "$_key_cmd" < <(
+            tty::stty_restore
+            local cmd='' message=''
+            if ui::list::is_multi; then
+                message='Please input command (the selected items will be passed as stdin)'
+                ui::printf '\n%s\n' "$message"
+                read -E -i "$_key_cmd_multi" -r \
+                    -p "$g_ui_ps2" _key_cmd_multi \
+                    <&"$g_tty" 1>&"$g_tty" 2>&"$g_tty"
+                if [[ -n "${_key_cmd_multi//[[:blank:]]/}" ]]; then
+                    ( eval "$_key_cmd_multi" ) < <(
                         declare -a picked
                         ui::list::get_picked_list picked
                         local v='' replaced=''
@@ -252,15 +256,21 @@ function key::_handle_keys() {
                             printf '%s\n' "$replaced"
                         done
                     )
-                else
-                    eval "$_key_cmd \"\$g_ui_input\""
+                fi
+            else
+                message='Please input command (the entered text will be passed as the last argument)'
+                ui::printf '\n%s\n' "$message"
+                read -E -i "$_key_cmd" -r \
+                    -p "$g_ui_ps2" _key_cmd \
+                    <&"$g_tty" 1>&"$g_tty" 2>&"$g_tty"
+                if [[ -n "${_key_cmd//[[:blank:]]/}" ]]; then
+                    ( eval "$_key_cmd \"\$g_ui_input\"" ) <&"$g_tty"
                 fi
             fi
             ui::printf '\n%s\n' "Press any key to continue..."
-            stty -echo <&"$g_tty"
+            tty::stty_configure
             read -r -n 1 _ <&"$g_tty"
-            ui::move 1
-            ui::printf "${g_esc_sgr_reset}${g_esc_csi_clear_to_eos}"
+            ui::init_base_col_row
             ui::open
             kill -WINCH $$
             ;;
