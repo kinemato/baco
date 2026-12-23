@@ -4,12 +4,12 @@
 baco_init_loaded=x
 
 source "${BACO_ROOT}/debug.sh"
+source "${BACO_ROOT}/tty.sh"
 source "${BACO_ROOT}/utils.sh"
 source "${BACO_ROOT}/ui.sh"
 source "${BACO_ROOT}/stream.sh"
 #@META
 
-_init_stty_backup=''
 
 function init::all() {
     shopt -s extglob
@@ -39,11 +39,9 @@ function init::_trap_exit() {
     debug::log 'start init::_trap_exit'
     trap - EXIT
     stream::stop_filter
-    [[ -n $g_tty ]] || return 0
     ui::close
-    [[ -n $_init_stty_backup ]] \
-        && stty "$_init_stty_backup" <&"$g_tty"
-    exec {g_tty}>&-
+    tty::stty_restore
+    tty::close
     debug::log 'end init::_trap_exit'
 }
 
@@ -55,18 +53,8 @@ function init::_stream() {
 }
 
 function init::_tty() {
-    exec {g_tty}<>/dev/tty \
-        || utils::die 'cannot open /dev/tty'
-    _init_stty_backup=$(stty -g <&"$g_tty") \
-        || utils::die '/dev/tty is not a terminal'
-    stty -echo -icanon -ixon -iexten -icrnl isig intr '^C' min 1 time 0 \
-        <&"$g_tty" \
-        || utils::die 'cannot configure terminal'
-
-    debug::log 'g_tty: %s' "$g_tty"
-    debug::log 'stty_backup: %s' "$_init_stty_backup"
-    debug::log 'stty: %s' "$(stty -g <&"$g_tty")"
-    debug::log 'stty: %s' "$(stty -a <&"$g_tty")"
+    tty::open
+    tty::stty_configure
 }
 
 function init::_escape_sequence() {
