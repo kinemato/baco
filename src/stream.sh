@@ -42,6 +42,7 @@ function stream::read_stdin_block() {
 
 function stream::read_filter_block() {
     (( g_stream_is_filter_loading )) || return 0
+    (( _stream_filter_out )) || return 0
     declare -i read_status=0
     local filter_block=''
     if (( g_stream_is_stdin_loading )); then
@@ -66,7 +67,6 @@ function stream::read_filter_block() {
 }
 
 function stream::_write_filter_in() {
-    read -t 0 <&"$_stream_filter_out" && return 0 # filter out is not clean
     if ! (( g_stream_is_stdin_loading )) \
         && [[ -z "$_stream_stdin_block" ]] \
         && (( _stream_filter_in )); then # no more write
@@ -79,6 +79,7 @@ function stream::_write_filter_in() {
         _stream_filter_buffer_max - _stream_filter_buffer_wrote_size \
     ))
     utils::max size_writable 0 "$size_writable"
+    (( size_writable )) || return 1
     local write_block="${_stream_stdin_block:0:$size_writable}"
     _stream_stdin_block="${_stream_stdin_block:$size_writable}"
     _stream_filter_buffer_wrote_size+="${#write_block}"
@@ -124,6 +125,13 @@ function stream::run_filter() {
 function stream::stop_filter() {
     debug::log 'stream stop_filter'
     g_stream_is_filter_loading=0
+    if (( _stream_filter_pid )); then
+        # Sometimes the process dies as soon as the pipe is closed,
+        # which will cause an error here.
+        kill -- "-$_stream_filter_pid" 2>/dev/null
+        wait "$_stream_filter_pid"
+        _stream_filter_pid=0
+    fi
     if (( _stream_filter_out ));then
         exec {_stream_filter_out}<&-
         _stream_filter_out=0
@@ -131,13 +139,6 @@ function stream::stop_filter() {
     if (( _stream_filter_in )); then
         exec {_stream_filter_in}>&-
         _stream_filter_in=0
-    fi
-    if (( _stream_filter_pid )); then
-        # Sometimes the process dies as soon as the pipe is closed,
-        # which will cause an error here.
-        kill -- "-$_stream_filter_pid" 2>/dev/null
-        wait "$_stream_filter_pid"
-        _stream_filter_pid=0
     fi
 }
 
