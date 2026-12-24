@@ -7,7 +7,7 @@ __baco_file_widget__() {
 }
 
 __baco_select__() {
-    baco --height 15 -- __baco_find_command__ |
+    BACO_KEYMAP_EXECUTE='' baco --height 15 -- __baco_find_command__ |
     while read -r item || [[ -n "$item" ]]; do
         printf '%q ' "$item" # escape special chars
     done
@@ -86,7 +86,7 @@ __baco_history__() {
         set +o pipefail
         builtin fc -lr -2147483648 2>/dev/null |
             __baco_exec_awk "$script" |
-            BACO_KEYMAP_MULTI_TOGGLE='' baco --height 15 --query "$READLINE_LINE" 2>/dev/null |
+            BACO_KEYMAP_MULTI_TOGGLE='' BACO_KEYMAP_EXECUTE='' baco --height 15 --query "$READLINE_LINE" |
             __baco_exec_awk '{ print $1 }'
     )
     (( index > 0 )) || return
