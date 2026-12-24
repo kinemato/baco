@@ -12,6 +12,10 @@ source "${BACO_ROOT}/stream.sh"
 
 
 function init::all() {
+    utils::is_version 4 3 0 \
+        || utils::die 'requires bash version: v%s.%s.%s, current version: v%s.%s.%s' \
+            4 3 0 \
+            "${BASH_VERSINFO[0]}" "${BASH_VERSINFO[1]}" "${BASH_VERSINFO[2]}"
     shopt -s extglob
     set +m
     init::_trap

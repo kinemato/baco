@@ -79,6 +79,7 @@ function ui::init_base_col_row(){
 }
 
 function ui::open() {
+    (( _ui_is_opened )) && return 0
     ui::overwrite ""
     (( g_opt_height )) \
         || ui::write "$g_esc_dec_screen_open"

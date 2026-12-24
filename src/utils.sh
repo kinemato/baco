@@ -8,6 +8,17 @@ source "${BACO_ROOT}/debug.sh"
 
 declare -A _utils_width_cache=()
 
+function utils::is_version() {
+    declare -i x="$1" y="$2" z="$3"
+    (( "${BASH_VERSINFO[0]}" < x )) && return 1
+    (( "${BASH_VERSINFO[0]}" > x )) && return 0
+    (( "${BASH_VERSINFO[1]}" < y )) && return 1
+    (( "${BASH_VERSINFO[1]}" > y )) && return 0
+    (( "${BASH_VERSINFO[2]}" < z )) && return 1
+    (( "${BASH_VERSINFO[2]}" > z )) && return 0
+    return 0
+}
+
 function utils::die() {
     printf 'baco: ' >&2
     # shellcheck disable=SC2059
@@ -75,11 +86,11 @@ function utils::replace() {
     case "$l_utils_replace_pat" in
         '//'*)
             l_utils_replace_pat="${l_utils_replace_pat:2}"
-            l_utils_replace_re="${l_utils_replace_from//$l_utils_replace_pat/$l_utils_replace_to}"
+            l_utils_replace_re="${l_utils_replace_from//$l_utils_replace_pat/"$l_utils_replace_to"}"
             ;;
         '/'*)
             l_utils_replace_pat="${l_utils_replace_pat:1}"
-            l_utils_replace_re="${l_utils_replace_from/$l_utils_replace_pat/$l_utils_replace_to}"
+            l_utils_replace_re="${l_utils_replace_from/$l_utils_replace_pat/"$l_utils_replace_to"}"
             ;;
         '##'*)
             l_utils_replace_pat="${l_utils_replace_pat:2}"

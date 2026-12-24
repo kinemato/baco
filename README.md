@@ -82,16 +82,13 @@ find . -type f | baco -- grep -i
 baco -q '*' -- find . -type f -name
 
 # Simple file explorer
-function __baco_explorer_replace_command__() {
-    BACO_REPLACE_RESULT="${1%/*}/$2"
-}
 function __baco_explorer_filter__() {
     local path="${1%/*}" pat="${1##*/}"
     ls -Ap --color=always -- "${path:-$1}" | utils::filter "$pat"
 }
-export -f __baco_explorer_replace_command__ __baco_explorer_filter__
+export -f __baco_explorer_filter__
 function baco-explorer() {
-    baco "$@" -q "${PWD%/}/" -R __baco_explorer_replace_command__ -- __baco_explorer_filter__
+    baco "$@" -q "${PWD%/}/" -r '%%*([^/])' -- __baco_explorer_filter__
 }
 vim "$( baco-explorer )"
 ```
@@ -101,7 +98,7 @@ vim "$( baco-explorer )"
 | Option                          | Description                                                                                                                                                                         |
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `-q, --query STRING`            | Initial query string                                                                                                                                                                |
-| `-r, --replace-pattern PATTERN` | Use a Bash pattern expression to decide how a picked line replaces the current query (defaults to `//*`, replacing the entire query; supports `//`, `/`, `##`, `#`, `%%`, `%`)      |
+| `-r, --replace-pattern PATTERN` | Use a Bash pattern expression to decide how a picked line replaces the current query (defaults to `%%*`, replacing the entire query; supports `//`, `/`, `##`, `#`, `%%`, `%`)      |
 | `-R, --replace-command COMMAND` | Use a custom command or function to generate the replacement text; receives the original query and the picked line as arguments, and must write the result to `BACO_REPLACE_RESULT` |
 | `--reverse`                     | Display the list from bottom to top (input box at the bottom)                                                                                                                       |
 | `--height N`                    | Draw the interface inline using at most `N` lines; `0` means full screen (default `0`)                                                                                              |
@@ -152,7 +149,7 @@ Default options, UI appearance, and keybindings can be overridden via environmen
 - `BACO_DEFAULT_HEIGHT`: Default interface height (default `0`)
 - `BACO_DEFAULT_REVERSE`: Enable `--reverse` by default when non-empty
 - `BACO_DEFAULT_IS_TAIL_MODE`: Enable tail mode by default when set to `1`
-- `BACO_DEFAULT_REPLACE_PATTERN`: Default replacement pattern (default `//*`)
+- `BACO_DEFAULT_REPLACE_PATTERN`: Default replacement pattern (default `%%*`)
 - `BACO_DEFAULT_REPLACE_COMMAND`: Default replacement command (takes precedence over replacement pattern when set)
 - `BACO_DEFAULT_FILTER`: Default filter command array
 - `BACO_DEFAULT_PS2`: Input prompt string (default `> `)

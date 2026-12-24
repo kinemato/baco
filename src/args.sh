@@ -11,7 +11,7 @@ declare -i _args_option_index
 declare -a _args_all
 
 function args::_set_default() {
-    g_opt_replace_pattern="${BACO_DEFAULT_REPLACE_PATTERN-//*}"
+    g_opt_replace_pattern="${BACO_DEFAULT_REPLACE_PATTERN-%%*}"
     g_opt_replace_command="${BACO_DEFAULT_REPLACE_COMMAND}"
     g_opt_query="${BACO_DEFAULT_QUERY}"
     declare -ig g_opt_is_pattern_mode=1
@@ -171,7 +171,7 @@ function args::_print_help() {
         '        Start with STRING as the initial query.' \
         '  -r, --replace-pattern PATTERN' \
         '        Use a Bash pattern expression to decide how a picked line' \
-        '        replaces the current query. The default //* replaces the' \
+        '        replaces the current query. The default %%* replaces the' \
         '        whole query.' \
         '  -R, --replace-command COMMAND' \
         '        Run COMMAND to build the replacement for each picked line.' \

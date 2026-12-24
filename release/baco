@@ -21,6 +21,17 @@
 
 declare -A _utils_width_cache=()
 
+function utils::is_version() {
+    declare -i x="$1" y="$2" z="$3"
+    (( "${BASH_VERSINFO[0]}" < x )) && return 1
+    (( "${BASH_VERSINFO[0]}" > x )) && return 0
+    (( "${BASH_VERSINFO[1]}" < y )) && return 1
+    (( "${BASH_VERSINFO[1]}" > y )) && return 0
+    (( "${BASH_VERSINFO[2]}" < z )) && return 1
+    (( "${BASH_VERSINFO[2]}" > z )) && return 0
+    return 0
+}
+
 function utils::die() {
     printf 'baco: ' >&2
     # shellcheck disable=SC2059
@@ -88,11 +99,11 @@ function utils::replace() {
     case "$l_utils_replace_pat" in
         '//'*)
             l_utils_replace_pat="${l_utils_replace_pat:2}"
-            l_utils_replace_re="${l_utils_replace_from//$l_utils_replace_pat/$l_utils_replace_to}"
+            l_utils_replace_re="${l_utils_replace_from//$l_utils_replace_pat/"$l_utils_replace_to"}"
             ;;
         '/'*)
             l_utils_replace_pat="${l_utils_replace_pat:1}"
-            l_utils_replace_re="${l_utils_replace_from/$l_utils_replace_pat/$l_utils_replace_to}"
+            l_utils_replace_re="${l_utils_replace_from/$l_utils_replace_pat/"$l_utils_replace_to"}"
             ;;
         '##'*)
             l_utils_replace_pat="${l_utils_replace_pat:2}"
@@ -223,7 +234,7 @@ declare -i _args_option_index
 declare -a _args_all
 
 function args::_set_default() {
-    g_opt_replace_pattern="${BACO_DEFAULT_REPLACE_PATTERN-//*}"
+    g_opt_replace_pattern="${BACO_DEFAULT_REPLACE_PATTERN-%%*}"
     g_opt_replace_command="${BACO_DEFAULT_REPLACE_COMMAND}"
     g_opt_query="${BACO_DEFAULT_QUERY}"
     declare -ig g_opt_is_pattern_mode=1
@@ -383,7 +394,7 @@ function args::_print_help() {
         '        Start with STRING as the initial query.' \
         '  -r, --replace-pattern PATTERN' \
         '        Use a Bash pattern expression to decide how a picked line' \
-        '        replaces the current query. The default //* replaces the' \
+        '        replaces the current query. The default %%* replaces the' \
         '        whole query.' \
         '  -R, --replace-command COMMAND' \
         '        Run COMMAND to build the replacement for each picked line.' \
@@ -522,6 +533,7 @@ function ui::init_base_col_row(){
 }
 
 function ui::open() {
+    (( _ui_is_opened )) && return 0
     ui::overwrite ""
     (( g_opt_height )) \
         || ui::write "$g_esc_dec_screen_open"
@@ -747,6 +759,10 @@ function stream::get_filter_output_size() {
 
 
 function init::all() {
+    utils::is_version 4 3 0 \
+        || utils::die 'requires bash version: v%s.%s.%s, current version: v%s.%s.%s' \
+            4 3 0 \
+            "${BASH_VERSINFO[0]}" "${BASH_VERSINFO[1]}" "${BASH_VERSINFO[2]}"
     shopt -s extglob
     set +m
     init::_trap
@@ -1815,10 +1831,12 @@ function key::_handle_keys() {
             ui::close
             tty::stty_restore
             local cmd='' message=''
+            local readline_flag='-e'
+            utils::is_version 5 3 0 && readline_flag='-E'
             if ui::list::is_multi; then
                 message='Please input command (the selected items will be passed as stdin)'
                 ui::printf '\n%s\n' "$message"
-                read -E -i "$_key_cmd_multi" -r \
+                read "$readline_flag" -i "$_key_cmd_multi" -r \
                     -p "$g_ui_ps2" _key_cmd_multi \
                     <&"$g_tty" 1>&"$g_tty" 2>&"$g_tty"
                 if [[ -n "${_key_cmd_multi//[[:blank:]]/}" ]]; then
@@ -1835,7 +1853,7 @@ function key::_handle_keys() {
             else
                 message='Please input command (the entered text will be passed as the last argument)'
                 ui::printf '\n%s\n' "$message"
-                read -E -i "$_key_cmd" -r \
+                read "$readline_flag" -i "$_key_cmd" -r \
                     -p "$g_ui_ps2" _key_cmd \
                     <&"$g_tty" 1>&"$g_tty" 2>&"$g_tty"
                 if [[ -n "${_key_cmd//[[:blank:]]/}" ]]; then

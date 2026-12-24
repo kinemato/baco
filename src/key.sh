@@ -240,10 +240,12 @@ function key::_handle_keys() {
             ui::close
             tty::stty_restore
             local cmd='' message=''
+            local readline_flag='-e'
+            utils::is_version 5 3 0 && readline_flag='-E'
             if ui::list::is_multi; then
                 message='Please input command (the selected items will be passed as stdin)'
                 ui::printf '\n%s\n' "$message"
-                read -E -i "$_key_cmd_multi" -r \
+                read "$readline_flag" -i "$_key_cmd_multi" -r \
                     -p "$g_ui_ps2" _key_cmd_multi \
                     <&"$g_tty" 1>&"$g_tty" 2>&"$g_tty"
                 if [[ -n "${_key_cmd_multi//[[:blank:]]/}" ]]; then
@@ -260,7 +262,7 @@ function key::_handle_keys() {
             else
                 message='Please input command (the entered text will be passed as the last argument)'
                 ui::printf '\n%s\n' "$message"
-                read -E -i "$_key_cmd" -r \
+                read "$readline_flag" -i "$_key_cmd" -r \
                     -p "$g_ui_ps2" _key_cmd \
                     <&"$g_tty" 1>&"$g_tty" 2>&"$g_tty"
                 if [[ -n "${_key_cmd//[[:blank:]]/}" ]]; then
