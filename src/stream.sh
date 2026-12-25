@@ -26,7 +26,7 @@ function stream::read_stdin_block() {
     fi
     declare -i read_status=0
     local IFS=''
-    LC_ALL=C read -r -d '' -t 0.01 _stream_stdin_block
+    LC_ALL=C read -r -d '' -t 0.02 _stream_stdin_block
     read_status="$?"
     if [[ -n "$_stream_stdin_block" ]]; then
         _stream_stdin+=( "$_stream_stdin_block" )
@@ -48,13 +48,13 @@ function stream::read_filter_block() {
     if (( g_stream_is_stdin_loading )); then
         if read -t 0 <&"$_stream_filter_out"; then
             # debug::log 'stream::read_filter_block: read when stdin loading'
-            IFS= LC_ALL=C read -r -d '' -t 0.01 filter_block \
+            IFS= LC_ALL=C read -r -d '' -t 0.02 filter_block \
                 <&"$_stream_filter_out"
             read_status="$?"
         fi
     else
         # debug::log 'stream::read_filter_block: read when stdin loaded'
-        IFS= LC_ALL=C read -r -d '' -t 0.01 filter_block \
+        IFS= LC_ALL=C read -r -d '' -t 0.04 filter_block \
             <&"$_stream_filter_out"
         read_status="$?"
     fi
