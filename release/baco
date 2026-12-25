@@ -588,6 +588,7 @@ declare -i _stream_filter_pid=0
 # 65536 / 4 (maximum number of bytes for wide characters)
 declare -i _stream_filter_buffer_max=16384
 declare -i _stream_filter_buffer_wrote_size=0
+_stream_filter_out_last_line=''
 
 function stream::read_stdin_block() {
     (( g_stream_is_stdin_loading )) || return 0
@@ -598,7 +599,7 @@ function stream::read_stdin_block() {
     fi
     declare -i read_status=0
     local IFS=''
-    LC_ALL=C read -r -d '' -t 0.01 _stream_stdin_block
+    LC_ALL=C read -r -d '' -t 0.02 _stream_stdin_block
     read_status="$?"
     if [[ -n "$_stream_stdin_block" ]]; then
         _stream_stdin+=( "$_stream_stdin_block" )
@@ -620,13 +621,13 @@ function stream::read_filter_block() {
     if (( g_stream_is_stdin_loading )); then
         if read -t 0 <&"$_stream_filter_out"; then
             :
-            IFS= LC_ALL=C read -r -d '' -t 0.01 filter_block \
+            IFS= LC_ALL=C read -r -d '' -t 0.02 filter_block \
                 <&"$_stream_filter_out"
             read_status="$?"
         fi
     else
         :
-        IFS= LC_ALL=C read -r -d '' -t 0.01 filter_block \
+        IFS= LC_ALL=C read -r -d '' -t 0.04 filter_block \
             <&"$_stream_filter_out"
         read_status="$?"
     fi
@@ -634,6 +635,10 @@ function stream::read_filter_block() {
     stream::_tidy_filter_block "$filter_block"
     stream::_write_filter_in
     if (( read_status == 1 )); then # EOF
+        if [[ -n "$_stream_filter_out_last_line" ]]; then
+            g_stream_filter_output+=( "$_stream_filter_out_last_line" )
+            _stream_filter_out_last_line=''
+        fi
         stream::stop_filter
     fi
 }
@@ -665,12 +670,12 @@ function stream::_write_filter_in() {
 function stream::_tidy_filter_block() {
     [[ -n "$1" ]] || return 0
     local block="$1"
-    declare -i last_index=$(( "${#g_stream_filter_output[@]}" - 1 ))
-    local last_line="${g_stream_filter_output[last_index]}"
-    unset "g_stream_filter_output[$last_index]"
     declare -a lines=()
-    mapfile -t lines <<<"${last_line}${block}"
-    g_stream_filter_output+=( "${lines[@]}" )
+    mapfile -t lines <<<"${_stream_filter_out_last_line}${block}"
+    _stream_filter_out_last_line="${lines[-1]}"
+    unset 'lines[-1]'
+    (( "${#lines[@]}" > 0 )) \
+        && g_stream_filter_output+=( "${lines[@]}" )
 }
 
 function stream::run_filter() {
@@ -687,7 +692,8 @@ function stream::run_filter() {
     exec {filter_proc_in}>&-
     # shellcheck disable=SC2154
     _stream_filter_pid="$_stream_filter_proc_PID"
-    g_stream_filter_output=( '' )
+    g_stream_filter_output=()
+    _stream_filter_out_last_line=''
     g_stream_is_filter_loading=1
     _stream_stdin_block=''
     _stream_filter_buffer_wrote_size=0
@@ -750,10 +756,7 @@ function stream::_filter_proc() {
 }
 
 function stream::get_filter_output_size() {
-    declare -i l_get_filter_output_size="${#g_stream_filter_output[@]}"
-    [[ -z "${g_stream_filter_output[l_get_filter_output_size - 1]}" ]] \
-        && (( l_get_filter_output_size-- ))
-    printf -v "$1" '%i' "$l_get_filter_output_size"
+    printf -v "$1" '%i' "${#g_stream_filter_output[@]}"
 }
 
 
@@ -1096,7 +1099,7 @@ function ui::list::lazy_refresh() {
     if (( height != _ui_list_visual_height )) \
         || [[ "$last_line" != "$_ui_list_last_last_line" \
             && "$data_height" -le "$_ui_list_height" ]]; then
-        ui::list::_refresh $(( _ui_list_visual_height - 1 )) "$height"
+        ui::list::_refresh "$_ui_list_visual_height" "$height"
     fi
 }
 
@@ -1365,35 +1368,20 @@ function ui::editor::_get_next_word_index() {
         printf -v "$1" '%d' "$_ui_editor_index"
         return 0
     fi
-    declare -i l_next_word_index_head_blank=0
+    declare -i l_next_word_index_is_in_word=0
     local l_next_word_index_div='!"#$%&'\''()*+,./:;<=>?@[\^`{|}~'
     local l_next_word_index_c="${_ui_editor_query[l_next_word_index_i]}"
-    if [[ "$l_next_word_index_c" == *["$l_next_word_index_div"]* ]]; then
-        printf -v "$1" '%d' "$l_next_word_index_i"
-        return 0
-    elif [[ "$l_next_word_index_c" =~ ^[[:blank:]]*$ ]]; then
-        l_next_word_index_head_blank=1
-    else
-        l_next_word_index_head_blank=0
-    fi
-    l_next_word_index_i=$(( l_next_word_index_i + l_next_word_index_dire ))
     while (( l_next_word_index_i >= 0
         && l_next_word_index_i <= l_next_word_index_max )); do
         l_next_word_index_c="${_ui_editor_query[l_next_word_index_i]}"
-        if [[ "$l_next_word_index_c" == *["$l_next_word_index_div"]* ]]; then
-            if (( l_next_word_index_head_blank )); then
-                break
-            else
-                l_next_word_index_i=$(( l_next_word_index_i - l_next_word_index_dire ))
-                break
-            fi
-        elif [[ "$l_next_word_index_c" =~ ^[[:blank:]]*$ ]]; then
-            if ! (( l_next_word_index_head_blank )); then
-                l_next_word_index_i=$(( l_next_word_index_i - l_next_word_index_dire ))
-                break
-            fi
+        if [[ "$l_next_word_index_c" == *["$l_next_word_index_div"]*
+            || "$l_next_word_index_c" =~ ^[[:blank:]]*$ ]] \
+            && (( l_next_word_index_is_in_word )); then
+            (( l_next_word_index_dire < 0 )) \
+                && l_next_word_index_i=$(( l_next_word_index_i - l_next_word_index_dire ))
+            break
         else
-            l_next_word_index_head_blank=0
+            l_next_word_index_is_in_word=1
         fi
         l_next_word_index_i=$(( l_next_word_index_i + l_next_word_index_dire ))
     done
@@ -1431,7 +1419,6 @@ function ui::editor::kill_word() {
         unset "_ui_editor_query[$i]"
         (( i++ ))
     done
-    (( i != l - 1 )) && unset "_ui_editor_query[$i]"
     _ui_editor_query=( "${_ui_editor_query[@]}" )
     local IFS=''
     g_ui_input="${_ui_editor_query[*]}"
@@ -1616,7 +1603,7 @@ function key::read_key() {
         || (( g_stream_is_filter_loading )); then
         key::_read_tty_in _ 0 && key::_read_tty_in _key_all
     else
-        key::_read_tty_in _key_all
+        key::_read_tty_in _key_all 0.05
     fi
     local key='' keys=''
     while key::_get_next key; do
@@ -1628,7 +1615,7 @@ function key::read_key() {
 }
 
 function key::_read_tty_in() {
-    local l_read_tty_in_t="0.01"
+    local l_read_tty_in_t='0.01'
     [[ -n "$2" ]] && l_read_tty_in_t="$2"
     if [[ "$l_read_tty_in_t" == '0' ]]; then
         read -t 0 <&"$g_tty"
@@ -1687,7 +1674,7 @@ function key::_handle_keys() {
             :
             timer::unregister tail_mode
             ui::editor::input "$1"
-            timer::invoke refresh_filter 15
+            timer::invoke refresh_filter 5
             ;;
         $g_keymap_confirm)
             :
@@ -1781,37 +1768,37 @@ function key::_handle_keys() {
             :
             timer::unregister tail_mode
             ui::editor::backspace \
-                && timer::invoke refresh_filter 15
+                && timer::invoke refresh_filter 5
             ;;
         $g_keymap_delete)
             :
             timer::unregister tail_mode
             ui::editor::delete \
-                && timer::invoke refresh_filter 15
+                && timer::invoke refresh_filter 5
             ;;
         $g_keymap_del_word)
             :
             timer::unregister tail_mode
             ui::editor::del_word \
-                && timer::invoke refresh_filter 15
+                && timer::invoke refresh_filter 5
             ;;
         $g_keymap_kill_word)
             :
             timer::unregister tail_mode
             ui::editor::kill_word \
-                && timer::invoke refresh_filter 15
+                && timer::invoke refresh_filter 5
             ;;
         $g_keymap_del_line)
             :
             timer::unregister tail_mode
             ui::editor::del_line \
-                && timer::invoke refresh_filter 15
+                && timer::invoke refresh_filter 5
             ;;
         $g_keymap_kill_line)
             :
             timer::unregister tail_mode
             ui::editor::kill_line \
-                && timer::invoke refresh_filter 15
+                && timer::invoke refresh_filter 5
             ;;
         $g_keymap_multi_toggle)
             :
@@ -1877,7 +1864,7 @@ function key::start_tail_mode() {
         1 \
         'tailing...' \
         'key::_msg_cond_tailing'
-    timer::invoke tail_mode 15
+    timer::invoke tail_mode 5
 }
 
 function key::_tail_mode_handle() {
@@ -1889,7 +1876,7 @@ function key::_tail_mode_handle() {
         ui::list::get_picking_text picking_text \
             && ui::editor::replace "$picking_text"
     fi
-    timer::invoke tail_mode 15
+    timer::invoke tail_mode 5
 }
 
 function key::_msg_cond_tailing() {

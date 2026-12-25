@@ -90,35 +90,20 @@ function ui::editor::_get_next_word_index() {
         printf -v "$1" '%d' "$_ui_editor_index"
         return 0
     fi
-    declare -i l_next_word_index_head_blank=0
+    declare -i l_next_word_index_is_in_word=0
     local l_next_word_index_div='!"#$%&'\''()*+,./:;<=>?@[\^`{|}~'
     local l_next_word_index_c="${_ui_editor_query[l_next_word_index_i]}"
-    if [[ "$l_next_word_index_c" == *["$l_next_word_index_div"]* ]]; then
-        printf -v "$1" '%d' "$l_next_word_index_i"
-        return 0
-    elif [[ "$l_next_word_index_c" =~ ^[[:blank:]]*$ ]]; then
-        l_next_word_index_head_blank=1
-    else
-        l_next_word_index_head_blank=0
-    fi
-    l_next_word_index_i=$(( l_next_word_index_i + l_next_word_index_dire ))
     while (( l_next_word_index_i >= 0
         && l_next_word_index_i <= l_next_word_index_max )); do
         l_next_word_index_c="${_ui_editor_query[l_next_word_index_i]}"
-        if [[ "$l_next_word_index_c" == *["$l_next_word_index_div"]* ]]; then
-            if (( l_next_word_index_head_blank )); then
-                break
-            else
-                l_next_word_index_i=$(( l_next_word_index_i - l_next_word_index_dire ))
-                break
-            fi
-        elif [[ "$l_next_word_index_c" =~ ^[[:blank:]]*$ ]]; then
-            if ! (( l_next_word_index_head_blank )); then
-                l_next_word_index_i=$(( l_next_word_index_i - l_next_word_index_dire ))
-                break
-            fi
+        if [[ "$l_next_word_index_c" == *["$l_next_word_index_div"]*
+            || "$l_next_word_index_c" =~ ^[[:blank:]]*$ ]] \
+            && (( l_next_word_index_is_in_word )); then
+            (( l_next_word_index_dire < 0 )) \
+                && l_next_word_index_i=$(( l_next_word_index_i - l_next_word_index_dire ))
+            break
         else
-            l_next_word_index_head_blank=0
+            l_next_word_index_is_in_word=1
         fi
         l_next_word_index_i=$(( l_next_word_index_i + l_next_word_index_dire ))
     done
@@ -156,7 +141,6 @@ function ui::editor::kill_word() {
         unset "_ui_editor_query[$i]"
         (( i++ ))
     done
-    (( i != l - 1 )) && unset "_ui_editor_query[$i]"
     _ui_editor_query=( "${_ui_editor_query[@]}" )
     local IFS=''
     g_ui_input="${_ui_editor_query[*]}"
