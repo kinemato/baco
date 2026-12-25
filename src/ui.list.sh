@@ -16,7 +16,6 @@ declare -i _ui_list_visual_height=0
 declare -i _ui_list_data_window_index=0
 declare -A _ui_list_picked=()
 declare -i _ui_list_picked_count=0
-_ui_list_last_last_line=''
 declare -i _ui_list_is_cleared=0
 
 function ui::list::init() {
@@ -204,7 +203,6 @@ function ui::list::_refresh() {
     utils::min _ui_list_visual_height \
         "$_ui_list_height" \
         $(( filter_output_size - _ui_list_data_window_index ))
-    _ui_list_last_last_line="${g_stream_filter_output[filter_output_size - 1]}"
 
     utils::max from 0 "$from"
     utils::min to "$to" "$_ui_list_height"
@@ -225,10 +223,7 @@ function ui::list::lazy_refresh() {
     stream::get_filter_output_size filter_output_size
     declare -i data_height=$(( filter_output_size - _ui_list_data_window_index ))
     utils::min height "$_ui_list_height" "$data_height"
-    local last_line="${g_stream_filter_output[filter_output_size - 1]}"
-    if (( height != _ui_list_visual_height )) \
-        || [[ "$last_line" != "$_ui_list_last_last_line" \
-            && "$data_height" -le "$_ui_list_height" ]]; then
+    if (( height != _ui_list_visual_height )); then
         ui::list::_refresh "$_ui_list_visual_height" "$height"
     fi
 }

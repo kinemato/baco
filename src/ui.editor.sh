@@ -97,11 +97,12 @@ function ui::editor::_get_next_word_index() {
         && l_next_word_index_i <= l_next_word_index_max )); do
         l_next_word_index_c="${_ui_editor_query[l_next_word_index_i]}"
         if [[ "$l_next_word_index_c" == *["$l_next_word_index_div"]*
-            || "$l_next_word_index_c" =~ ^[[:blank:]]*$ ]] \
-            && (( l_next_word_index_is_in_word )); then
-            (( l_next_word_index_dire < 0 )) \
-                && l_next_word_index_i=$(( l_next_word_index_i - l_next_word_index_dire ))
-            break
+            || "$l_next_word_index_c" =~ ^[[:blank:]]*$ ]]; then
+            if (( l_next_word_index_is_in_word )); then
+                (( l_next_word_index_dire < 0 )) \
+                    && l_next_word_index_i=$(( l_next_word_index_i - l_next_word_index_dire ))
+                break
+            fi
         else
             l_next_word_index_is_in_word=1
         fi
