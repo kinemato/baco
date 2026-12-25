@@ -229,7 +229,7 @@ function ui::list::lazy_refresh() {
     if (( height != _ui_list_visual_height )) \
         || [[ "$last_line" != "$_ui_list_last_last_line" \
             && "$data_height" -le "$_ui_list_height" ]]; then
-        ui::list::_refresh $(( _ui_list_visual_height - 1 )) "$height"
+        ui::list::_refresh "$_ui_list_visual_height" "$height"
     fi
 }
 

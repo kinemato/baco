@@ -16,6 +16,7 @@ declare -i _stream_filter_pid=0
 # 65536 / 4 (maximum number of bytes for wide characters)
 declare -i _stream_filter_buffer_max=16384
 declare -i _stream_filter_buffer_wrote_size=0
+_stream_filter_out_last_line=''
 
 function stream::read_stdin_block() {
     (( g_stream_is_stdin_loading )) || return 0
@@ -62,6 +63,10 @@ function stream::read_filter_block() {
     stream::_tidy_filter_block "$filter_block"
     stream::_write_filter_in
     if (( read_status == 1 )); then # EOF
+        if [[ -n "$_stream_filter_out_last_line" ]]; then
+            g_stream_filter_output+=( "$_stream_filter_out_last_line" )
+            _stream_filter_out_last_line=''
+        fi
         stream::stop_filter
     fi
 }
@@ -93,12 +98,12 @@ function stream::_write_filter_in() {
 function stream::_tidy_filter_block() {
     [[ -n "$1" ]] || return 0
     local block="$1"
-    declare -i last_index=$(( "${#g_stream_filter_output[@]}" - 1 ))
-    local last_line="${g_stream_filter_output[last_index]}"
-    unset "g_stream_filter_output[$last_index]"
     declare -a lines=()
-    mapfile -t lines <<<"${last_line}${block}"
-    g_stream_filter_output+=( "${lines[@]}" )
+    mapfile -t lines <<<"${_stream_filter_out_last_line}${block}"
+    _stream_filter_out_last_line="${lines[-1]}"
+    unset 'lines[-1]'
+    (( "${#lines[@]}" > 0 )) \
+        && g_stream_filter_output+=( "${lines[@]}" )
 }
 
 function stream::run_filter() {
@@ -115,7 +120,8 @@ function stream::run_filter() {
     exec {filter_proc_in}>&-
     # shellcheck disable=SC2154
     _stream_filter_pid="$_stream_filter_proc_PID"
-    g_stream_filter_output=( '' )
+    g_stream_filter_output=()
+    _stream_filter_out_last_line=''
     g_stream_is_filter_loading=1
     _stream_stdin_block=''
     _stream_filter_buffer_wrote_size=0
@@ -178,9 +184,6 @@ function stream::_filter_proc() {
 }
 
 function stream::get_filter_output_size() {
-    declare -i l_get_filter_output_size="${#g_stream_filter_output[@]}"
-    [[ -z "${g_stream_filter_output[l_get_filter_output_size - 1]}" ]] \
-        && (( l_get_filter_output_size-- ))
-    printf -v "$1" '%i' "$l_get_filter_output_size"
+    printf -v "$1" '%i' "${#g_stream_filter_output[@]}"
 }
 
