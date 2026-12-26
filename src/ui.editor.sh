@@ -91,7 +91,7 @@ function ui::editor::_get_next_word_index() {
         return 0
     fi
     declare -i l_next_word_index_is_in_word=0
-    local l_next_word_index_div='!"#$%&'\''()*+,./:;<=>?@[\^`{|}~'
+    local l_next_word_index_div='-!"#$%&()*+,./:;<=>?@[\^`{|}~'"'"
     local l_next_word_index_c="${_ui_editor_query[l_next_word_index_i]}"
     while (( l_next_word_index_i >= 0
         && l_next_word_index_i <= l_next_word_index_max )); do

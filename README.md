@@ -5,7 +5,7 @@ An interactive command-line filtering and selection tool written in pure Bash.
 ## Features
 
 - **Real-time streaming filtering**: Filters input on the fly as stdin is read, allowing interactive selection before the input stream finishes.
-- **Built-in and custom filtering**: Uses Bash's built-in `extglob` for filtering by default, and can be customized to use other default filters.
+- **Built-in and custom filtering**: Uses Bash's built-in `extglob` (with smartcase) for filtering by default, and can be customized to use other default filters.
 - **Selection fill and replacement**: Fills or replaces the current input box with the highlighted candidate as you navigate; supports Bash pattern expressions or custom commands to control how replacement works.
 - **Single and multi-selection**: Supports confirming a single item or toggling multi-selection / select-all via keybindings.
 - **Tail mode**: Continuously follows new lines appended to stdin, making it useful for live logs.
@@ -18,7 +18,8 @@ An interactive command-line filtering and selection tool written in pure Bash.
 ### baco core
 
 - Bash 4.3+
-- A terminal environment with `/dev/tty` and `stty`
+- stty
+- A terminal environment with `/dev/tty`
 
 ### Bash keybindings integration
 
@@ -83,8 +84,8 @@ baco -q '*' -- find . -type f -name
 
 # Simple file explorer
 function __baco_explorer_filter__() {
-    local path="${1%/*}" pat="${1##*/}"
-    ls -Ap --color=always -- "${path:-$1}" | utils::filter "$pat"
+    local path="${1%/*}" pat="${1##*/}" root_path="${1:+/}"
+    ls -Ap --color=always -- "${path:-$root_path}" | utils::filter "$pat"
 }
 export -f __baco_explorer_filter__
 function baco-explorer() {

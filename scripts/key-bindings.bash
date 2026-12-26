@@ -7,10 +7,14 @@ __baco_file_widget__() {
 }
 
 __baco_select__() {
-    BACO_KEYMAP_EXECUTE='' baco --height 15 -- __baco_find_command__ |
-    while read -r item || [[ -n "$item" ]]; do
-        printf '%q ' "$item" # escape special chars
-    done
+    BACO_KEYMAP_EXECUTE='' \
+    BACO_DEFAULT_HEIGHT="${BACO_DEFAULT_HEIGHT:-15}" \
+    BACO_DEFAULT_REPLACE_PATTERN='%%*' \
+    BACO_DEFAULT_REPLACE_COMMAND='' \
+        baco -- __baco_find_command__ |
+            while read -r item || [[ -n "$item" ]]; do
+                printf '%q ' "$item" # escape special chars
+            done
 }
 
 __baco_find_command__() {
@@ -82,18 +86,29 @@ __baco_history__() {
             }
         }
     '
-    declare -i index=$(
+    local indexs=$(
         set +o pipefail
         builtin fc -lr -2147483648 2>/dev/null |
             __baco_exec_awk "$script" |
-            BACO_KEYMAP_MULTI_TOGGLE='' BACO_KEYMAP_EXECUTE='' baco --height 15 --query "$READLINE_LINE" |
-            __baco_exec_awk '{ print $1 }'
+            BACO_KEYMAP_EXECUTE='' \
+            BACO_DEFAULT_HEIGHT="${BACO_DEFAULT_HEIGHT:-15}" \
+            BACO_DEFAULT_REPLACE_PATTERN='%%*' \
+            BACO_DEFAULT_REPLACE_COMMAND='' \
+                baco --query "$READLINE_LINE" |
+            __baco_exec_awk '
+                $1 ~ /^[1-9][0-9]*$/ {
+                    printf("%s", div $1);
+                    div = ",";
+                }'
     )
-    (( index > 0 )) || return
-    local output=$(builtin fc -lr -2147483648 | __baco_exec_awk -v n="$index" '
+    local output=$(builtin fc -lr -2147483648 | __baco_exec_awk -v indexs="$indexs" '
+        BEGIN {
+            split(indexs, indexs_arr, ",");
+            for(i in indexs_arr) indexs_map[indexs_arr[i]] = 1;
+        }
         /^[0-9]+\t / {
-            if (found) exit;
-            if ($1+0 == n) {
+            found = 0;
+            if ($1 in indexs_map) {
                 found=1;
                 sub(/^[0-9]+\t[ *]/, "");
                 print;

@@ -236,48 +236,69 @@ function key::_handle_keys() {
             ;;
         $g_keymap_execute)
             debug::log 'g_keymap_execute: %q' "$1"
-            ui::editor::drain_input_buf
-            ui::close
-            tty::stty_restore
-            local cmd='' message=''
-            local readline_flag='-e'
-            utils::is_version 5 3 0 && readline_flag='-E'
-            if ui::list::is_multi; then
-                message='Please input command (the selected items will be passed as stdin)'
-                ui::printf '\n%s\n' "$message"
-                read "$readline_flag" -i "$_key_cmd_multi" -r \
-                    -p "$g_ui_ps2" _key_cmd_multi \
-                    <&"$g_tty" 1>&"$g_tty" 2>&"$g_tty"
-                if [[ -n "${_key_cmd_multi//[[:blank:]]/}" ]]; then
-                    ( eval "$_key_cmd_multi" ) < <(
-                        declare -a picked
-                        ui::list::get_picked_list picked
-                        local v='' replaced=''
-                        for v in "${picked[@]}"; do
-                            ui::editor::get_replaced_text replaced "$v"
-                            printf '%s\n' "$replaced"
-                        done
-                    )
-                fi
-            else
-                message='Please input command (the entered text will be passed as the last argument)'
-                ui::printf '\n%s\n' "$message"
-                read "$readline_flag" -i "$_key_cmd" -r \
-                    -p "$g_ui_ps2" _key_cmd \
-                    <&"$g_tty" 1>&"$g_tty" 2>&"$g_tty"
-                if [[ -n "${_key_cmd//[[:blank:]]/}" ]]; then
-                    ( eval "$_key_cmd \"\$g_ui_input\"" ) <&"$g_tty"
-                fi
-            fi
-            ui::printf '\n%s\n' "Press any key to continue..."
-            tty::stty_configure
-            read -r -n 1 _ <&"$g_tty" 1>/dev/null 2>/dev/null
-            ui::init_base_col_row
-            ui::open
-            kill -WINCH $$
+            key::_handle_execute
             ;;
         *) ;;
     esac
+}
+
+function key::_handle_execute() {
+    ui::editor::drain_input_buf
+    ui::close
+    tty::stty_restore
+    local cmd='' message=''
+    local readline_flag='-e'
+    utils::is_version 5 3 0 && readline_flag='-E'
+    trap '' SIGINT
+    if ui::list::is_multi; then
+        message='Please input command (the selected items will be passed as stdin)'
+        ui::printf '\n%s\n' "$message"
+        local re=$(
+            trap - SIGINT
+            read "${readline_flag?}" -i "$_key_cmd_multi" -r \
+                -p "$g_ui_ps2" _key_cmd_multi \
+                <&"$g_tty" 1>&"$g_tty" 2>&"$g_tty"
+            printf '%s,%s' "$?" "$_key_cmd_multi"
+        )
+        if (( "${re%%,*}" == 0 )); then
+            _key_cmd_multi="${re#*,}"
+            if [[ -n "${_key_cmd_multi//[[:blank:]]/}" ]]; then
+                ( trap - SIGINT; eval "$_key_cmd_multi" ) < <(
+                    trap - SIGINT
+                    declare -a picked
+                    ui::list::get_picked_list picked
+                    local v='' replaced=''
+                    for v in "${picked[@]}"; do
+                        ui::editor::get_replaced_text replaced "$v"
+                        printf '%s\n' "$replaced"
+                    done
+                )
+            fi
+        fi
+    else
+        message='Please input command (the entered text will be passed as the last argument)'
+        ui::printf '\n%s\n' "$message"
+        local re=$(
+            trap - SIGINT
+            read "${readline_flag?}" -i "$_key_cmd" -r \
+                -p "$g_ui_ps2" _key_cmd \
+                <&"$g_tty" 1>&"$g_tty" 2>&"$g_tty"
+            printf '%s,%s' "$?" "$_key_cmd"
+        )
+        if (( "${re%%,*}" == 0 )); then
+            _key_cmd="${re#*,}"
+            if [[ -n "${_key_cmd//[[:blank:]]/}" ]]; then
+                ( trap - SIGINT; eval "$_key_cmd \"\$g_ui_input\"" ) <&"$g_tty"
+            fi
+        fi
+    fi
+    trap - SIGINT
+    tty::stty_configure
+    ui::printf '\n%s\n' "Press any key to continue..."
+    read -r -n 1 _ <&"$g_tty" 1>/dev/null 2>/dev/null
+    ui::init_base_col_row
+    ui::open
+    kill -WINCH $$
 }
 
 function key::start_tail_mode() {

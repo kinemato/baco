@@ -4,6 +4,7 @@
 baco_tty_loaded=x
 
 source "${BACO_ROOT}/debug.sh"
+source "${BACO_ROOT}/utils.sh"
 #@META
 
 _tty_stty_backup=''

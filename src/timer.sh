@@ -17,7 +17,7 @@ function timer::register() {
 }
 
 function timer::is_register() {
-    [[ -n "${_timer_cmds["$1"]}" ]]
+    [[ -v "_timer_cmds[$1]" ]]
 }
 
 function timer::unregister() {
@@ -27,7 +27,7 @@ function timer::unregister() {
 }
 
 function timer::invoke() {
-    [[ -v _timer_cmds["$1"] ]] || return 1
+    timer::is_register "$1" || return 1
     _timer_delays["$1"]="$2"
     _timer_is_invokeds["$1"]=0
 }

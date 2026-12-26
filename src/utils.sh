@@ -28,7 +28,7 @@ function utils::die() {
 }
 
 function utils::is_zero_or_positive_integer() {
-    [[ $1 =~ ^[0-9]+$ ]]
+    [[ "$1" =~ ^[0-9]+$ ]]
 }
 
 function utils::filter() {
