@@ -67,7 +67,7 @@ __baco_exec_awk() {
 
 __baco_history__() {
     local script='
-        /^[0-9]+\t/ {
+        /^[1-9][0-9]*\t / {
             if ( l != "" ) {
                 printf "%s\n", l;
             }
@@ -77,7 +77,7 @@ __baco_history__() {
         }
         {
             ll = $0;
-            sub(/^[ *]/, "", ll);
+            sub(/^ */, "", ll);
             l = l "↵" ll;
         }
         END {
@@ -101,16 +101,16 @@ __baco_history__() {
                     div = ",";
                 }'
     )
-    local output=$(builtin fc -lr -2147483648 | __baco_exec_awk -v indexs="$indexs" '
+    local output=$(builtin fc -l -2147483648 | __baco_exec_awk -v indexs="$indexs" '
         BEGIN {
             split(indexs, indexs_arr, ",");
             for(i in indexs_arr) indexs_map[indexs_arr[i]] = 1;
         }
-        /^[0-9]+\t / {
+        /^[1-9][0-9]*\t / {
             found = 0;
             if ($1 in indexs_map) {
                 found=1;
-                sub(/^[0-9]+\t[ *]/, "");
+                sub(/^[1-9][0-9]*\t /, "");
                 print;
                 next;
             }
