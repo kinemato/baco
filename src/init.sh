@@ -92,7 +92,7 @@ function init::_ui() {
     g_ui_sign_picking="${BACO_DEFAULT_PICKING_SIGN-*}"
     g_ui_sign_picked="${BACO_DEFAULT_PICKED_SIGN-+}"
     g_ui_style_picking="${BACO_DEFAULT_PICKING_STYLE-$g_esc_sgr_reverse}"
-    g_ui_banner="${BACO_DEFAULT_BANNER-  (%s/%s) %s}"
+    g_ui_banner="${BACO_DEFAULT_BANNER-  (%s/%s)[%s] %s}"
     declare -ig g_ui_cursor_row=1
     declare -ig g_ui_height=0
     declare -ig g_ui_width=0
@@ -100,6 +100,7 @@ function init::_ui() {
     declare -ig g_ui_base_row=0
     declare -ig g_ui_base_col=0
     declare -ig g_ui_list_picking_pos=0
+    declare -ig g_ui_list_picked_count=0
 }
 
 function init::_keymap() {
@@ -111,6 +112,8 @@ function init::_keymap() {
     g_keymap_above="${BACO_KEYMAP_ABOVE-$'@(\cP|\e\[A|\ek)'}"
     g_keymap_page_down="${BACO_KEYMAP_PAGE_DOWN-$'@(\e\[6~|\cV)'}"
     g_keymap_page_up="${BACO_KEYMAP_PAGE_UP-$'@(\e\[5~|\ev)'}"
+    g_keymap_picked_below="${BACO_KEYMAP_PICKED_BELOW-$'@(\en)'}"
+    g_keymap_picked_above="${BACO_KEYMAP_PICKED_ABOVE-$'@(\ep)'}"
     g_keymap_input="${BACO_KEYMAP_INPUT-[[:print:]]}"
     g_keymap_back="${BACO_KEYMAP_BACK-$'@(\cB|\e\[D)'}"
     g_keymap_forward="${BACO_KEYMAP_FORWARD-$'@(\cF|\e\[C)'}"

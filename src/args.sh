@@ -211,5 +211,7 @@ function args::_print_help() {
         '  Ctrl+V, PageDown     Move one page down.' \
         '  Alt+v, PageUp        Move one page up.' \
         '  Ctrl+X               Toggle multi-selection.' \
+        '  Alt+n                Move to next selected item.' \
+        '  Alt+p                Move to previous selected item.' \
         '  Ctrl+T               Toggle tail mode.'
 }

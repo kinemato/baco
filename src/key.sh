@@ -162,6 +162,22 @@ function key::_handle_keys() {
             ui::list::get_picking_text picking_text \
                 && ui::editor::replace "$picking_text"
             ;;
+        $g_keymap_picked_below)
+            debug::log 'g_keymap_picked_below: %q' "$1"
+            timer::unregister tail_mode
+            ui::list::pick_picked_below
+            local picking_text=''
+            ui::list::get_picking_text picking_text \
+                && ui::editor::replace "$picking_text"
+            ;;
+        $g_keymap_picked_above)
+            debug::log 'g_keymap_picked_above: %q' "$1"
+            timer::unregister tail_mode
+            ui::list::pick_picked_above
+            local picking_text=''
+            ui::list::get_picking_text picking_text \
+                && ui::editor::replace "$picking_text"
+            ;;
         $g_keymap_back)
             debug::log 'g_keymap_back: %q' "$1"
             ui::editor::cursor_back

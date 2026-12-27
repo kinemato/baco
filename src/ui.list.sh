@@ -5,6 +5,7 @@ baco_ui_list_loaded=x
 
 source "${BACO_ROOT}/debug.sh"
 source "${BACO_ROOT}/ui.sh"
+source "${BACO_ROOT}/message.sh"
 source "${BACO_ROOT}/stream.sh"
 #@META
 
@@ -15,7 +16,6 @@ declare -i _ui_list_height=0
 declare -i _ui_list_visual_height=0
 declare -i _ui_list_data_window_index=0
 declare -A _ui_list_picked=()
-declare -i _ui_list_picked_count=0
 declare -i _ui_list_is_cleared=0
 
 function ui::list::init() {
@@ -29,7 +29,7 @@ function ui::list::init() {
 }
 
 function ui::list::is_multi() {
-    if (( _ui_list_picked_count > 0 )); then
+    if (( g_ui_list_picked_count > 0 )); then
         return 0
     else
         return 1
@@ -125,6 +125,53 @@ function ui::list::pick_page_up() {
     ui::list::pick_to "$pos"
 }
 
+function ui::list::pick_picked_below() {
+    if ! (( g_opt_is_top_to_bottom )) && [[ -z "$1" ]]; then
+        ui::list::pick_picked_above below
+        return 0
+    fi
+    declare -i filter_output_size=0
+    stream::get_filter_output_size filter_output_size
+    (( filter_output_size == 0 )) && return 0
+    if (( g_ui_list_picked_count == 0 )); then
+        message::set_message_tmp 'nothing selected' 10
+        return 0
+    fi
+    declare -i i
+    for (( i = g_ui_list_picking_pos; i < filter_output_size; i++ )); do
+        (( "${_ui_list_picked[$i]}" )) && break
+    done
+    if (( i >= filter_output_size )); then
+        message::set_message_tmp "no more selected item ${1:-below}" 10
+    else
+        ui::list::pick_to $(( i + 1 ))
+    fi
+}
+
+function ui::list::pick_picked_above() {
+    if ! (( g_opt_is_top_to_bottom )) && [[ -z "$1" ]]; then
+        ui::list::pick_picked_below above
+        return 0
+    fi
+    declare -i filter_output_size=0
+    stream::get_filter_output_size filter_output_size
+    (( filter_output_size == 0 )) && return 0
+    if (( g_ui_list_picked_count == 0 )); then
+        message::set_message_tmp 'nothing selected' 10
+        return 0
+    fi
+    declare -i i=$(( g_ui_list_picking_pos - 2 ))
+    (( g_ui_list_picking_pos == 0 )) && i=$(( filter_output_size - 1 ))
+    for (( i = i; i >= 0; i-- )); do
+        (( "${_ui_list_picked[$i]}" )) && break
+    done
+    if (( i < 0 )); then
+        message::set_message_tmp "no more selected item ${1:-above}" 10
+    else
+        ui::list::pick_to $(( i + 1 ))
+    fi
+}
+
 function ui::list::pick_to() {
     declare -i last_pos="$g_ui_list_picking_pos"
     g_ui_list_picking_pos="$1"
@@ -139,11 +186,11 @@ function ui::list::toggle() {
     declare -i i=0
     (( filter_output_size == 0 )) && return 0
     if (( picking_index < 0 )); then
-        if (( _ui_list_picked_count < filter_output_size )); then # select all
+        if (( g_ui_list_picked_count < filter_output_size )); then # select all
             for (( i = 0; i < filter_output_size; i++ )); do
                 _ui_list_picked[$i]=1
             done
-            _ui_list_picked_count="$filter_output_size"
+            g_ui_list_picked_count="$filter_output_size"
             ui::list::_refresh
         else # unselect all
             ui::list::clear_picked
@@ -152,9 +199,9 @@ function ui::list::toggle() {
     else
         utils::reverse "_ui_list_picked[$picking_index]"
         if (( "${_ui_list_picked[$picking_index]}" )); then
-            (( _ui_list_picked_count++ ))
+            (( g_ui_list_picked_count++ ))
         else
-            (( _ui_list_picked_count-- ))
+            (( g_ui_list_picked_count-- ))
         fi
         ui::list::_refresh_line "$g_ui_list_picking_pos"
     fi
@@ -165,7 +212,7 @@ function ui::list::clear_picked() {
     for key in "${!_ui_list_picked[@]}"; do
         _ui_list_picked[$key]=0
     done
-    _ui_list_picked_count=0
+    g_ui_list_picked_count=0
 }
 
 function ui::list::_refresh_line() {

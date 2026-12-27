@@ -124,6 +124,8 @@ vim "$( baco-explorer )"
 | `Ctrl+V`, `PageDown`   | Move down one page                                                                                                                                               |
 | `Alt+v`, `PageUp`      | Move up one page                                                                                                                                                 |
 | `Ctrl+X`               | Toggle multi-selection on the picked line; when no line is picked, toggle select-all / unselect-all                                                              |
+| `Alt+n`                | Move to next selected item.                                                                                                                                      |
+| `Alt+p`                | Move to previous selected item.                                                                                                                                  |
 | `Ctrl+T`               | Toggle tail mode                                                                                                                                                 |
 | `Alt+x`                | Prompt for and execute an external command (passes picked lines via stdin in multi-select mode, or as the last argument in single-select mode)                   |
 
