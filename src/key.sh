@@ -96,7 +96,7 @@ function key::_handle_keys() {
             debug::log 'g_keymap_input: %q' "$1"
             timer::unregister tail_mode
             ui::editor::input "$1"
-            timer::invoke refresh_filter 5
+            key::_lazy_refresh_filter
             ;;
         $g_keymap_confirm)
             debug::log 'g_keymap_confirm: %q' "$1"
@@ -190,37 +190,37 @@ function key::_handle_keys() {
             debug::log 'g_keymap_backspace: %q' "$1"
             timer::unregister tail_mode
             ui::editor::backspace \
-                && timer::invoke refresh_filter 5
+                && key::_lazy_refresh_filter
             ;;
         $g_keymap_delete)
             debug::log 'g_keymap_delete: %q' "$1"
             timer::unregister tail_mode
             ui::editor::delete \
-                && timer::invoke refresh_filter 5
+                && key::_lazy_refresh_filter
             ;;
         $g_keymap_del_word)
             debug::log 'g_keymap_del_word: %q' "$1"
             timer::unregister tail_mode
             ui::editor::del_word \
-                && timer::invoke refresh_filter 5
+                && key::_lazy_refresh_filter
             ;;
         $g_keymap_kill_word)
             debug::log 'g_keymap_kill_word: %q' "$1"
             timer::unregister tail_mode
             ui::editor::kill_word \
-                && timer::invoke refresh_filter 5
+                && key::_lazy_refresh_filter
             ;;
         $g_keymap_del_line)
             debug::log 'g_keymap_del_line: %q' "$1"
             timer::unregister tail_mode
             ui::editor::del_line \
-                && timer::invoke refresh_filter 5
+                && key::_lazy_refresh_filter
             ;;
         $g_keymap_kill_line)
             debug::log 'g_keymap_kill_line: %q' "$1"
             timer::unregister tail_mode
             ui::editor::kill_line \
-                && timer::invoke refresh_filter 5
+                && key::_lazy_refresh_filter
             ;;
         $g_keymap_multi_toggle)
             debug::log 'g_keymap_multi_toggle: %q' "$1"
@@ -329,4 +329,8 @@ function key::_msg_cond_tailing() {
     else
         return 1
     fi
+}
+
+function key::_lazy_refresh_filter() {
+    (( g_opt_is_lazy_mode )) || timer::invoke refresh_filter 5
 }

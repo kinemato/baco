@@ -44,7 +44,7 @@ function loop::start() {
     ui::editor::input "$g_opt_query"
     ui::editor::accept
     ui::editor::cursor_end
-    timer::invoke refresh_filter 0
+    (( g_opt_is_lazy_mode )) || timer::invoke refresh_filter 0
     (( g_opt_is_tail_mode )) && key::start_tail_mode
     debug::watch_start read_stdin
     while :; do

@@ -76,6 +76,9 @@ git branch | baco --reverse -q feat
 # Start in tail mode to follow live logs
 tail -f app.log | baco -t
 
+# Start in lazy mode to some risky operations
+tail -f app.log | baco -q cat -l -- eval
+
 # Use an external filter command (the current query is appended as the last argument)
 find . -type f | baco -- grep -i
 
@@ -104,6 +107,7 @@ vim "$( baco-explorer )"
 | `--reverse`                     | Display the list from bottom to top (input box at the bottom)                                                                                                                       |
 | `--height N`                    | Draw the interface inline using at most `N` lines; `0` means full screen (default `0`)                                                                                              |
 | `-t, --tail`                    | Start in tail mode to continuously follow new lines appended to stdin                                                                                                               |
+| `-l, --lazy`                    | Start in lazy mode to run filter manually                                                                                                                                           |
 | `-h, --help`                    | Show help message and exit                                                                                                                                                          |
 
 ## Keybindings
@@ -150,6 +154,7 @@ Default options, UI appearance, and keybindings can be overridden via environmen
 - `BACO_DEFAULT_HEIGHT`: Default interface height (default `0`)
 - `BACO_DEFAULT_REVERSE`: Enable `--reverse` by default when non-empty
 - `BACO_DEFAULT_IS_TAIL_MODE`: Enable tail mode by default when set to `1`
+- `BACO_DEFAULT_IS_LAZY_MODE`: Enable lazy mode by default when set to `1`
 - `BACO_DEFAULT_REPLACE_PATTERN`: Default replacement pattern (default `%%*`)
 - `BACO_DEFAULT_REPLACE_COMMAND`: Default replacement command (takes precedence over replacement pattern when set)
 - `BACO_DEFAULT_FILTER`: Default filter command array

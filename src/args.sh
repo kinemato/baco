@@ -23,6 +23,7 @@ function args::_set_default() {
     declare -ag g_opt_filter=( 'utils::filter' )
     [[ -n "$BACO_DEFAULT_FILTER" ]] && g_opt_filter=( "$BACO_DEFAULT_FILTER" )
     declare -ig g_opt_is_tail_mode="${BACO_DEFAULT_IS_TAIL_MODE-0}"
+    declare -ig g_opt_is_lazy_mode="${BACO_DEFAULT_IS_LAZY_MODE-0}"
 }
 
 function args::read() {
@@ -59,6 +60,7 @@ function args::read() {
     debug::log 'g_opt_replace_pattern: %s' "$g_opt_replace_pattern"
     debug::log 'g_opt_replace_command: %s' "$g_opt_replace_command"
     debug::log 'g_opt_is_tail_mode: %s' "$g_opt_is_tail_mode"
+    debug::log 'g_opt_is_lazy_mode: %s' "$g_opt_is_lazy_mode"
     debug::log 'g_opt_filter: %s' "${g_opt_filter[*]}"
 }
 
@@ -73,6 +75,7 @@ function args::_read_short_options() {
             # --reverse: long option only
             # --height: long option only
             't') opt_long='tail' ;;
+            'l') opt_long='lazy' ;;
             'h') opt_long='help' ;;
             *) opt_long='' ;;
         esac
@@ -141,6 +144,9 @@ function args::_read_long_options() {
         tail)
             g_opt_is_tail_mode=1
             ;;
+        lazy)
+            g_opt_is_lazy_mode=1
+            ;;
         help)
             args::_print_help
             exit 0
@@ -183,6 +189,9 @@ function args::_print_help() {
         '        Draw the interface in at most N lines. 0 means full screen.' \
         '  -t, --tail' \
         '        Keep following new lines appended to stdin.' \
+        '  -l, --lazy' \
+        '        Do not automatically execute the filter, only press <TAB> or' \
+        '        Ctrl+Y to actively execute it.' \
         '  -h, --help' \
         '        Show this help message and exit.' \
         '' \
