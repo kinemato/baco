@@ -5,13 +5,21 @@ An interactive command-line filtering and selection tool written in pure Bash.
 ## Features
 
 - **Real-time streaming filtering**: Filters input on the fly as stdin is read, allowing interactive selection before the input stream finishes.
+  ![feature-realtime](pictures/feature-realtime.gif)
 - **Built-in and custom filtering**: Uses Bash's built-in `extglob` (with smartcase) for filtering by default, and can be customized to use other default filters.
+  ![feature-default-filter](pictures/feature-default-filter.gif)
 - **Selection fill and replacement**: Fills or replaces the current input box with the highlighted candidate as you navigate; supports Bash pattern expressions or custom commands to control how replacement works.
+  ![feature-replace.gif](pictures/feature-replace.gif)
 - **Single and multi-selection**: Supports confirming a single item or toggling multi-selection / select-all via keybindings.
+  ![feature-multi.gif](pictures/feature-multi.gif)
 - **Tail mode**: Continuously follows new lines appended to stdin, making it useful for live logs.
+  ![feature-tail.gif](pictures/feature-tail.gif)
 - **In-place command execution**: Prompts for and runs a command against the selected item(s) without leaving the interface.
+  ![feature-execute.gif](pictures/feature-execute.gif)
 - **Bash keybindings integration**: Provides `fzf`-like `Ctrl+T` (file selection) and `Ctrl+R` (command history search, including multi-line history).
+  ![feature-keybind.gif](pictures/feature-keybind.gif)
 - **Inline display**: Supports both a full-screen interface and an inline interface occupying a portion of the terminal window.
+  ![feature-inline.gif](pictures/feature-inline.gif)
 
 ## Requirements
 
