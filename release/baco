@@ -44,18 +44,23 @@ function utils::is_zero_or_positive_integer() {
     [[ "$1" =~ ^[0-9]+$ ]]
 }
 
+function utils::plain() {
+    printf -v "$1" '%s' "${2//$g_esc\[*(:|;|[0-9])@(m|K)/}"
+}
+
 function utils::filter() {
-    local line line_cmp s="$1"
-    declare -i is_all_lower=1
-    [[ "$s" == *[[:upper:]]* ]] && is_all_lower=0
+    local line line_cmp pat="$1"
+    shopt -u nocasematch
+    if ! [[ "$pat" == *[[:upper:]]* ]]; then
+        shopt -s nocasematch
+    fi
     while IFS= read -r line; do
-        line_cmp="$line"
-        (( is_all_lower )) && line_cmp="${line,,}"
-        [[ "$line_cmp" == *$s* ]] && printf '%s\n' "$line"
+        utils::plain line_cmp "$line"
+        [[ "$line_cmp" == *$pat* ]] && printf '%s\n' "$line"
     done
-    line_cmp="$line"
-    (( is_all_lower )) && line_cmp="${line,,}"
-    [[ "$line_cmp" == *$s* ]] && printf '%s' "$line"
+    utils::plain line_cmp "$line"
+    [[ "$line_cmp" == *$pat* ]] && printf '%s' "$line"
+    shopt -u nocasematch
     return 0
 }
 
@@ -93,10 +98,12 @@ function utils::reverse() {
 function utils::replace() {
     local l_utils_replace_pat="$2"
     local l_utils_replace_from="$3"
-    local l_utils_replace_to="$4"
+    local l_utils_replace_to=''
+    utils::plain l_utils_replace_to "$4"
     local l_utils_replace_re=''
     # shellcheck disable=SC2295
     case "$l_utils_replace_pat" in
+        '') l_utils_replace_re="$l_utils_replace_from";;
         '//'*)
             l_utils_replace_pat="${l_utils_replace_pat:2}"
             l_utils_replace_re="${l_utils_replace_from//$l_utils_replace_pat/"$l_utils_replace_to"}"
@@ -131,7 +138,8 @@ function utils::seg() {
     # shellcheck disable=SC2178
     local -n l_seg_re="$1"
     l_seg_re=()
-    local l_seg_c='' l_seg_s="$2" l_seg_cluster=''
+    local l_seg_c='' l_seg_s='' l_seg_cluster=''
+    utils::plain l_seg_s "$2"
     declare -i l_seg_i=0 l_seg_code=0 l_seg_last_code=0 l_seg_2th_last_code=0
     for (( l_seg_i = 0; l_seg_i < "${#l_seg_s}"; l_seg_i++ )); do
         l_seg_c="${l_seg_s:l_seg_i:1}"
@@ -1305,13 +1313,14 @@ function ui::editor::init() {
 function ui::editor::replace() {
     ui::editor::drain_input_buf
     ui::editor::get_replaced_text g_ui_input "$1"
+    utils::plain g_ui_input "$g_ui_input"
     ui::editor::update_query
     _ui_editor_cursor_window_index=0
     _ui_editor_is_query_change=1
 }
 
 function ui::editor::input() {
-    _ui_editor_input_buf+="$1"
+    utils::plain _ui_editor_input_buf "$_ui_editor_input_buf$1"
     _ui_editor_is_query_change=1
 }
 
@@ -1557,10 +1566,10 @@ function ui::editor::get_replaced_text() {
             "$2"
     else
         :
+        BACO_REPLACE_RESULT=''
         "$g_opt_replace_command" "$_ui_editor_origin_input" "$2"
         l_get_replaced_text="$BACO_REPLACE_RESULT"
     fi
-    l_get_replaced_text="${l_get_replaced_text//$g_esc\[*(:|;|[0-9])@(m|K)/}"
     printf -v "$1" '%s' "$l_get_replaced_text"
 }
 
@@ -1581,7 +1590,6 @@ function ui::editor::drain_input_buf() {
     declare -a arr_right=( "${_ui_editor_query[@]:$_ui_editor_index}" )
     local IFS=''
     g_ui_input="${arr_left[*]}${_ui_editor_input_buf}${arr_right[*]}"
-    g_ui_input="${g_ui_input//$g_esc\[*(:|;|[0-9])@(m|K)/}"
     _ui_editor_origin_input="$g_ui_input"
     _ui_editor_input_buf=''
     ui::editor::update_query
@@ -1822,18 +1830,19 @@ function key::_handle_execute() {
     tty::stty_restore
     local cmd='' message=''
     local readline_flag='-e'
+    local re
     utils::is_version 5 3 0 && readline_flag='-E'
     trap '' SIGINT
     if ui::list::is_multi; then
         message='Please input command (the selected items will be passed as stdin)'
         ui::printf '\n%s\n' "$message"
-        local re=$(
+        re="$(
             trap - SIGINT
             read "${readline_flag?}" -i "$_key_cmd_multi" -r \
                 -p "$g_ui_ps2" _key_cmd_multi \
                 <&"$g_tty" 1>&"$g_tty" 2>&"$g_tty"
             printf '%s,%s' "$?" "$_key_cmd_multi"
-        )
+        )"
         if (( "${re%%,*}" == 0 )); then
             _key_cmd_multi="${re#*,}"
             if [[ -n "${_key_cmd_multi//[[:blank:]]/}" ]]; then
@@ -1852,13 +1861,13 @@ function key::_handle_execute() {
     else
         message='Please input command (the entered text will be passed as the last argument)'
         ui::printf '\n%s\n' "$message"
-        local re=$(
+        re="$(
             trap - SIGINT
             read "${readline_flag?}" -i "$_key_cmd" -r \
                 -p "$g_ui_ps2" _key_cmd \
                 <&"$g_tty" 1>&"$g_tty" 2>&"$g_tty"
             printf '%s,%s' "$?" "$_key_cmd"
-        )
+        )"
         if (( "${re%%,*}" == 0 )); then
             _key_cmd="${re#*,}"
             if [[ -n "${_key_cmd//[[:blank:]]/}" ]]; then

@@ -31,18 +31,23 @@ function utils::is_zero_or_positive_integer() {
     [[ "$1" =~ ^[0-9]+$ ]]
 }
 
+function utils::plain() {
+    printf -v "$1" '%s' "${2//$g_esc\[*(:|;|[0-9])@(m|K)/}"
+}
+
 function utils::filter() {
-    local line line_cmp s="$1"
-    declare -i is_all_lower=1
-    [[ "$s" == *[[:upper:]]* ]] && is_all_lower=0
+    local line line_cmp pat="$1"
+    shopt -u nocasematch
+    if ! [[ "$pat" == *[[:upper:]]* ]]; then
+        shopt -s nocasematch
+    fi
     while IFS= read -r line; do
-        line_cmp="$line"
-        (( is_all_lower )) && line_cmp="${line,,}"
-        [[ "$line_cmp" == *$s* ]] && printf '%s\n' "$line"
+        utils::plain line_cmp "$line"
+        [[ "$line_cmp" == *$pat* ]] && printf '%s\n' "$line"
     done
-    line_cmp="$line"
-    (( is_all_lower )) && line_cmp="${line,,}"
-    [[ "$line_cmp" == *$s* ]] && printf '%s' "$line"
+    utils::plain line_cmp "$line"
+    [[ "$line_cmp" == *$pat* ]] && printf '%s' "$line"
+    shopt -u nocasematch
     return 0
 }
 
@@ -80,10 +85,12 @@ function utils::reverse() {
 function utils::replace() {
     local l_utils_replace_pat="$2"
     local l_utils_replace_from="$3"
-    local l_utils_replace_to="$4"
+    local l_utils_replace_to=''
+    utils::plain l_utils_replace_to "$4"
     local l_utils_replace_re=''
     # shellcheck disable=SC2295
     case "$l_utils_replace_pat" in
+        '') l_utils_replace_re="$l_utils_replace_from";;
         '//'*)
             l_utils_replace_pat="${l_utils_replace_pat:2}"
             l_utils_replace_re="${l_utils_replace_from//$l_utils_replace_pat/"$l_utils_replace_to"}"
@@ -118,7 +125,8 @@ function utils::seg() {
     # shellcheck disable=SC2178
     local -n l_seg_re="$1"
     l_seg_re=()
-    local l_seg_c='' l_seg_s="$2" l_seg_cluster=''
+    local l_seg_c='' l_seg_s='' l_seg_cluster=''
+    utils::plain l_seg_s "$2"
     declare -i l_seg_i=0 l_seg_code=0 l_seg_last_code=0 l_seg_2th_last_code=0
     for (( l_seg_i = 0; l_seg_i < "${#l_seg_s}"; l_seg_i++ )); do
         l_seg_c="${l_seg_s:l_seg_i:1}"

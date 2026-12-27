@@ -32,13 +32,14 @@ function ui::editor::init() {
 function ui::editor::replace() {
     ui::editor::drain_input_buf
     ui::editor::get_replaced_text g_ui_input "$1"
+    utils::plain g_ui_input "$g_ui_input"
     ui::editor::update_query
     _ui_editor_cursor_window_index=0
     _ui_editor_is_query_change=1
 }
 
 function ui::editor::input() {
-    _ui_editor_input_buf+="$1"
+    utils::plain _ui_editor_input_buf "$_ui_editor_input_buf$1"
     _ui_editor_is_query_change=1
 }
 
@@ -284,10 +285,10 @@ function ui::editor::get_replaced_text() {
             "$2"
     else
         debug::log 'ui::editor::get_replaced_text: by command [%s]' "$g_opt_replace_command"
+        BACO_REPLACE_RESULT=''
         "$g_opt_replace_command" "$_ui_editor_origin_input" "$2"
         l_get_replaced_text="$BACO_REPLACE_RESULT"
     fi
-    l_get_replaced_text="${l_get_replaced_text//$g_esc\[*(:|;|[0-9])@(m|K)/}"
     printf -v "$1" '%s' "$l_get_replaced_text"
 }
 
@@ -308,7 +309,6 @@ function ui::editor::drain_input_buf() {
     declare -a arr_right=( "${_ui_editor_query[@]:$_ui_editor_index}" )
     local IFS=''
     g_ui_input="${arr_left[*]}${_ui_editor_input_buf}${arr_right[*]}"
-    g_ui_input="${g_ui_input//$g_esc\[*(:|;|[0-9])@(m|K)/}"
     _ui_editor_origin_input="$g_ui_input"
     _ui_editor_input_buf=''
     ui::editor::update_query

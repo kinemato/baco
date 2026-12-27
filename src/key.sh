@@ -248,18 +248,19 @@ function key::_handle_execute() {
     tty::stty_restore
     local cmd='' message=''
     local readline_flag='-e'
+    local re
     utils::is_version 5 3 0 && readline_flag='-E'
     trap '' SIGINT
     if ui::list::is_multi; then
         message='Please input command (the selected items will be passed as stdin)'
         ui::printf '\n%s\n' "$message"
-        local re=$(
+        re="$(
             trap - SIGINT
             read "${readline_flag?}" -i "$_key_cmd_multi" -r \
                 -p "$g_ui_ps2" _key_cmd_multi \
                 <&"$g_tty" 1>&"$g_tty" 2>&"$g_tty"
             printf '%s,%s' "$?" "$_key_cmd_multi"
-        )
+        )"
         if (( "${re%%,*}" == 0 )); then
             _key_cmd_multi="${re#*,}"
             if [[ -n "${_key_cmd_multi//[[:blank:]]/}" ]]; then
@@ -278,13 +279,13 @@ function key::_handle_execute() {
     else
         message='Please input command (the entered text will be passed as the last argument)'
         ui::printf '\n%s\n' "$message"
-        local re=$(
+        re="$(
             trap - SIGINT
             read "${readline_flag?}" -i "$_key_cmd" -r \
                 -p "$g_ui_ps2" _key_cmd \
                 <&"$g_tty" 1>&"$g_tty" 2>&"$g_tty"
             printf '%s,%s' "$?" "$_key_cmd"
-        )
+        )"
         if (( "${re%%,*}" == 0 )); then
             _key_cmd="${re#*,}"
             if [[ -n "${_key_cmd//[[:blank:]]/}" ]]; then
